@@ -31,3 +31,6 @@
 .gold-select-option:focus,.gold-select-option:focus-visible{outline:1px solid #d8ad58;outline-offset:-2px;background:linear-gradient(90deg,#d8ad5830,#d8ad580b);color:#ffe3a2}
 .gold-select-option.selected{background:linear-gradient(90deg,#d8ad5833,#d8ad580d)!important;border-color:#9b783d!important;color:#ffe3a2!important;box-shadow:inset 3px 0 #f0d18a!important}
 .gold-select-trigger:active{background:linear-gradient(145deg,#2b2212,#11100c)}
+
+.result-royal-image{display:block;width:min(100%,360px);height:auto;aspect-ratio:3/2;object-fit:cover;object-position:center;border-radius:14px;margin:12px auto 8px;border:1px solid #d8ad5866;box-shadow:0 0 18px #d8ad5830,0 12px 30px #0009;}
+@media(max-width:700px){.result-royal-image{width:min(100%,420px);margin:14px auto 8px;border-radius:12px}}
