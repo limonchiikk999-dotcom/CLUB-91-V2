@@ -85,3 +85,44 @@
 .welcome-exact .welcome-image-button{display:block;position:relative;width:100%;height:100%;padding:0;margin:0;border:0;background:#000;cursor:pointer;overflow:hidden}
 .welcome-exact .welcome-image-button img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:#000}
 .welcome-exact .welcome-image-button:focus-visible{outline:2px solid #e8b94f;outline-offset:-5px}
+
+
+/* CLUB 91 living panther welcome */
+.welcome-exact{
+  background:
+    radial-gradient(ellipse at 50% 46%,rgba(255,205,91,.34) 0%,rgba(173,112,25,.22) 23%,rgba(76,48,13,.3) 47%,transparent 72%),
+    radial-gradient(ellipse at 50% 100%,#6e480e 0%,#241908 42%,#050504 78%);
+}
+.welcome-exact:before,.welcome-exact:after{
+  content:"";position:absolute;inset:-25%;pointer-events:none;z-index:1;
+}
+.welcome-exact:before{
+  background:
+    radial-gradient(2px 2px at 12% 24%,#fff2bf 98%,transparent),
+    radial-gradient(2px 2px at 78% 18%,#f8d77e 98%,transparent),
+    radial-gradient(1.5px 1.5px at 86% 63%,#fff0b0 98%,transparent),
+    radial-gradient(2px 2px at 22% 76%,#e9bd57 98%,transparent),
+    radial-gradient(1px 1px at 61% 83%,#fff4cf 98%,transparent),
+    radial-gradient(2px 2px at 44% 12%,#f8d77e 98%,transparent),
+    radial-gradient(1px 1px at 93% 39%,#fff2bf 98%,transparent);
+  background-size:100% 100%;opacity:.55;filter:drop-shadow(0 0 7px #f4c65e);
+  animation:pantherSparkle 5.8s ease-in-out infinite alternate;
+}
+.welcome-exact:after{
+  background:linear-gradient(112deg,transparent 35%,rgba(255,220,133,.08) 47%,rgba(255,239,184,.35) 50%,rgba(255,211,105,.08) 53%,transparent 65%);
+  transform:translateX(-120%) skewX(-12deg);animation:pantherShimmer 7.5s ease-in-out infinite;
+}
+.welcome-exact .welcome-image-button{z-index:2;background:transparent;-webkit-tap-highlight-color:transparent;touch-action:manipulation;outline:none}
+.welcome-exact .welcome-image-button img{
+  object-fit:contain;background:transparent;
+  filter:drop-shadow(0 0 22px rgba(230,177,70,.22));
+  animation:pantherBreath 8s ease-in-out infinite;
+}
+.welcome-exact .welcome-image-button:focus{outline:none}
+.welcome-exact .welcome-image-button:focus-visible{outline:2px solid #e8b94f;outline-offset:-5px}
+.welcome-exact.exit{pointer-events:none}
+.welcome-exact.exit .welcome-image-button{transform:scale(1.025);filter:brightness(1.12)}
+@keyframes pantherSparkle{0%{opacity:.2;transform:translate3d(-.4%,.3%,0)}45%{opacity:.75}100%{opacity:.32;transform:translate3d(.5%,-.4%,0)}}
+@keyframes pantherShimmer{0%,18%{transform:translateX(-120%) skewX(-12deg);opacity:0}35%{opacity:.8}62%,100%{transform:translateX(120%) skewX(-12deg);opacity:0}}
+@keyframes pantherBreath{0%,100%{transform:scale(1);filter:drop-shadow(0 0 18px rgba(230,177,70,.18))}50%{transform:scale(1.012);filter:drop-shadow(0 0 34px rgba(255,196,74,.36))}}
+@media(prefers-reduced-motion:reduce){.welcome-exact:before,.welcome-exact:after,.welcome-exact img{animation:none!important}}
