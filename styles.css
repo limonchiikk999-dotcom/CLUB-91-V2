@@ -238,3 +238,24 @@ select option{background:#100d08;color:#f3d995}
 .page.active>.panel,.page.active>.grid{animation-delay:.13s}
 .page.active>.command-center{animation-delay:.18s}
 @keyframes panelRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+
+/* Circular gold controls + interactive 3D Earth */
+#earthMount{position:relative;isolation:isolate;min-height:130px}
+#earthMount>canvas{z-index:2}
+.globe-stage{min-height:145px}
+.globe-halo{animation:earthPulse 4s ease-in-out infinite alternate}
+.monitor-globe{position:relative}
+.monitor-globe:after{content:"";position:absolute;inset:36px 0 40px;pointer-events:none;background:radial-gradient(ellipse at center,#d8ad5810,transparent 65%)}
+.gold-select{position:relative;display:inline-block;min-width:94px;vertical-align:middle}
+.gold-select-trigger{width:100%;min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 11px;background:linear-gradient(145deg,#21190d,#0b0907)!important;color:#f5d894!important;border:1px solid #a87b36!important;border-radius:22px!important;box-shadow:inset 0 0 12px #d8ad5810,0 0 12px #d8ad5815;cursor:pointer}
+.gold-select-chevron{width:8px;height:8px;border-right:1.5px solid #f4d18a;border-bottom:1.5px solid #f4d18a;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.gold-select.open .gold-select-chevron{transform:rotate(225deg) translate(-2px,-1px)}
+.gold-select-menu{display:none;position:absolute;z-index:1000;top:calc(100% + 7px);left:0;right:0;max-height:230px;overflow:auto;padding:5px;border:1px solid #a87b36;border-radius:13px;background:#100d08;box-shadow:0 12px 30px #000d,0 0 18px #d8ad5830}
+.gold-select.open .gold-select-menu{display:block;animation:panelRise .18s ease both}
+.gold-select-option{width:100%;padding:9px 10px;text-align:left;border:0;border-radius:8px;background:transparent;color:#d9c18d;font-size:12px;cursor:pointer}
+.gold-select-option:hover,.gold-select-option.selected{background:#d8ad5822;color:#ffe7a9}
+.gold-native-select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)!important}
+button:not(.gold-select-trigger){accent-color:#e4b85d}
+input[type=range]{accent-color:#d8ad58}
+@keyframes earthPulse{from{opacity:.55;transform:scale(.94)}to{opacity:1;transform:scale(1.06)}}
+@media(max-width:700px){#earthMount{min-height:120px}.globe-stage{min-height:132px}}
