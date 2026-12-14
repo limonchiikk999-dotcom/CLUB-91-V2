@@ -34,3 +34,13 @@
 
 .result-royal-image{display:block;width:min(100%,360px);height:auto;aspect-ratio:3/2;object-fit:cover;object-position:center;border-radius:14px;margin:12px auto 8px;border:1px solid #d8ad5866;box-shadow:0 0 18px #d8ad5830,0 12px 30px #0009;}
 @media(max-width:700px){.result-royal-image{width:min(100%,420px);margin:14px auto 8px;border-radius:12px}}
+
+/* Royal artwork with the score ring layered over the image */
+.result-hero-art{position:relative;width:min(100%,520px);height:clamp(290px,68vw,390px);margin:18px auto 8px;isolation:isolate;border-radius:16px;overflow:hidden;border:1px solid #d8ad5866;box-shadow:0 0 28px #d8ad5825,0 16px 38px #0009;background:#080706}
+.result-hero-art::after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,#05040318 0%,#05040320 48%,#050403a8 100%),radial-gradient(ellipse at center,transparent 28%,#05040345 100%);pointer-events:none}
+.result-hero-art .result-royal-image{position:absolute;inset:0;z-index:-1;width:100%;height:100%;max-width:none;aspect-ratio:auto;object-fit:cover;object-position:center 48%;border:0;border-radius:0;margin:0;box-shadow:none}
+.result-hero-art .result-score{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(205px,54vw,260px);height:clamp(205px,54vw,260px);margin:0;padding:19px;background:conic-gradient(from -90deg,#ffe7a4 0%,#d8ad58 var(--result-score),#49391f var(--result-score),#292219 100%);box-shadow:0 0 0 1px #ffe7a477,0 0 26px #ffd978aa,0 0 62px #d8ad5870,inset 0 0 20px #f4d58c55}
+.result-hero-art .result-score>div{background:radial-gradient(circle, #08070622 0%,#08070655 72%,#08070688 100%);backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px);box-shadow:inset 0 0 28px #d8ad5820}
+.result-hero-art .result-score b{color:#fff3d0;text-shadow:0 0 8px #f0d18a,0 0 24px #f0d18aaa}
+.result-hero-art .result-score small{color:#fff0c8;text-shadow:0 1px 5px #000}
+@media(max-width:700px){.result-hero-art{width:100%;height:330px;margin:18px auto 8px;border-radius:14px}.result-hero-art .result-score{width:230px;height:230px;padding:18px}}
