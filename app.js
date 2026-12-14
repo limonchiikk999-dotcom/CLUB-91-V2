@@ -97,7 +97,7 @@ setText('#volTitle',a.atr/a.last*100<1?'Умеренная':a.atr/a.last*100<2.5
 setText('#volValue',(a.atr/a.last*100).toFixed(2)+'%');setText('#dataQuality','Источник отвечает');
 setText('#dataQualityText','Получена история свечей; данные могут запаздывать.');
 setText('#dataSource',(state.marketSource||'Биржа')+' public market data');
-drawChart('overviewChart');drawChart('terminalChart');drawChart('wallChart');setText('#wallChartStatus','Свечи '+(state.marketSource||'биржи')+' · '+c.length);
+drawChart('overviewChart');drawChart('terminalChart');drawChart('wallChart');updateVolumeScreen(c);setText('#wallChartStatus','Свечи '+(state.marketSource||'биржи')+' · '+c.length);
 return a;
 }catch(e){
 setText('#connectionText','Рынок недоступен');setText('#connectionSub','Нет подтверждённых данных');
@@ -200,11 +200,34 @@ else if(hitTake)closePosition(pos.id,pos.take,'TAKE_PROFIT');
 }
 }finally{tickerBusy=false;}
 }
+
+async function updateDepth(){
+const box=$('#wallDepth');if(!box)return;
+const sources=[
+{name:'BINANCE',url:'https://api.binance.com/api/v3/depth?symbol=BTCUSDT&limit=8',parse:j=>({asks:j.asks,bids:j.bids})},
+{name:'OKX',url:'https://www.okx.com/api/v5/market/books?instId=BTC-USDT&sz=8',parse:j=>({asks:j.data?.[0]?.asks,bids:j.data?.[0]?.bids})},
+{name:'BYBIT',url:'https://api.bybit.com/v5/market/orderbook?category=spot&symbol=BTCUSDT&limit=8',parse:j=>({asks:j.result?.a,bids:j.result?.b})}
+];
+for(const s of sources){try{const r=await fetch(s.url,{cache:'no-store'});if(!r.ok)continue;const j=await r.json(),d=s.parse(j);if(!d.asks?.length||!d.bids?.length)continue;const asks=d.asks.slice(0,5).reverse(),bids=d.bids.slice(0,5),spread=(+d.asks[0][0]- +d.bids[0][0]);box.innerHTML=[...asks.map(x=>'<div class="depth-row ask" style="--depth:'+Math.min(100,+x[1]*18)+'%;--depth-color:#d87570"><span>'+fmt(+x[0])+'</span><span>'+Number(x[1]).toFixed(4)+'</span></div>'),...bids.map(x=>'<div class="depth-row bid" style="--depth:'+Math.min(100,+x[1]*18)+'%;--depth-color:#72c99b"><span>'+fmt(+x[0])+'</span><span>'+Number(x[1]).toFixed(4)+'</span></div>')].join('');setText('#depthSource',s.name);setText('#wallSpread',fmt(spread));return}catch{}}
+box.innerHTML='<div class="depth-empty">Стакан временно недоступен. Остальные экраны продолжают работать.</div>';setText('#depthSource','OFFLINE');setText('#wallSpread','--');
+}
+function updateGlobalSessions(){
+const d=new Date(),h=d.getUTCHours()+d.getUTCMinutes()/60;
+const active=(start,end)=>h>=start&&h<end?'ОТКРЫТА':'ЗАКРЫТА';
+setText('#sessionAsia',active(0,9));setText('#sessionLondon',active(7,16));setText('#sessionNewYork',active(13,22));
+}
+function updateVolumeScreen(c){
+if(!c?.length)return;
+const values=c.slice(-20).map(x=>x.volume||0),max=Math.max(...values,1),bars=$$('#wallVolumeBars i');
+bars.forEach((b,i)=>b.style.setProperty('--v',Math.max(4,values[i]/max*100)+'%'));
+setText('#wallVolume',Number(c.at(-1).volume||0).toLocaleString('en-US',{maximumFractionDigits:2}));
+setText('#volumeSource',(state.marketSource||'PUBLIC DATA').toUpperCase());
+}
 function marketMarkup(){ $('#marketCards').innerHTML=['BTCUSDT','ETHUSDT','SOLUSDT'].map(s=>'<div class="coin" id="coin-'+s+'"><div class="coin-head"><b>'+s.replace('USDT',' / USDT')+'</b><span>24H</span></div><div class="coin-price">--</div><div class="coin-change muted">Получаем данные…</div></div>').join('')}
 $('#openDemo').onclick=openPosition;$('.trade-side').forEach(b=>b.onclick=()=>{state.tradeSide=b.dataset.side;prepareTrade(state.tradeSide)});$('#refreshAnalysis').onclick=()=>refresh($('#terminalSymbol').value,$('#terminalInterval').value);if($('#runScan'))$('#runScan').onclick=async()=>{const b=$('#runScan');b.textContent='◌ Сканирование…';await refresh($('#terminalSymbol').value,$('#terminalInterval').value);b.textContent='↻ Запустить сканирование'};
 $('#terminalSymbol').onchange=()=>{state.analysis=null;state.tradePlan=null;$('#openDemo').disabled=true;$('#terminalSignal').textContent='Загружаем новый рынок…';if($('#terminalChartTitle'))$('#terminalChartTitle').textContent='График '+$('#terminalSymbol').value.replace('USDT',' / USDT');refresh($('#terminalSymbol').value,$('#terminalInterval').value).then(()=>drawPositionLines())};$('#terminalInterval').onchange=()=>{state.analysis=null;$('#openDemo').disabled=true;$('#terminalSignal').textContent='Загружаем новый таймфрейм…';refresh($('#terminalSymbol').value,$('#terminalInterval').value)};$('#overviewSymbol').onchange=()=>refresh($('#overviewSymbol').value,$('#overviewInterval').value);$('#overviewInterval').onchange=()=>refresh($('#overviewSymbol').value,$('#overviewInterval').value);$('#riskPercent').onchange=()=>state.analysis&&paintAnalysis(state.analysis);
 $$('.lesson-toggle').forEach(b=>b.onclick=()=>{let e=b.nextElementSibling;e.hidden=!e.hidden;b.textContent=e.hidden?'Открыть урок →':'Свернуть урок ↑'});
 $$('.quiz-option').forEach(b=>b.onclick=()=>{$('#quizFeedback').textContent=b.dataset.answer==='b'?'Верно. ATR измеряет волатильность, а не направление.':'Неверно. ATR измеряет волатильность, а не направление.';$('#quizFeedback').style.color=b.dataset.answer==='b'?'#73c99a':'#e47777'});
 $('#runLab').onclick=async()=>{const el=$('#labResult');el.textContent='Загружаем историю и считаем пересечения…';try{let c=await getKlines($('#labSymbol').value,$('#labInterval').value),cl=c.map(x=>x.close),a=ema(cl,20),b=ema(cl,50),cross=0;for(let i=1;i<a.length;i++)if((a[i-1]-b[i-1])*(a[i]-b[i])<0)cross++;el.innerHTML='<b>'+c.length+' свечей проверено</b><p>Пересечений EMA20/EMA50: <b>'+cross+'</b></p><p class="muted">Это подсчёт событий, не полноценная симуляция доходности. Комиссии, проскальзывание и правила входа/выхода не смоделированы.</p>'}catch{el.textContent='История недоступна. Эксперимент не выполнен.'}};
-marketMarkup();updateStats();const academyDone=JSON.parse(localStorage.getItem('club91_academy_done')||'[]');if($('#academyDoneCount'))$('#academyDoneCount').textContent=academyDone.length+'/4';if(new URLSearchParams(location.search).get('academy')==='1')go('academy');refresh($('#terminalSymbol')?.value||'BTCUSDT',$('#terminalInterval')?.value||'15m').then(()=>{tickerCards();if($('#connectionText'))$('#connectionText').textContent='Источник подключён';if($('#connectionSub'))$('#connectionSub').textContent='Публичные рыночные данные'});setInterval(tickerCards,5000);setInterval(()=>{const s=$('#terminalSymbol').value;refresh(s,$('#terminalInterval').value)},60000);
+marketMarkup();updateStats();updateGlobalSessions();updateDepth();setInterval(updateGlobalSessions,60000);setInterval(updateDepth,12000);const academyDone=JSON.parse(localStorage.getItem('club91_academy_done')||'[]');if($('#academyDoneCount'))$('#academyDoneCount').textContent=academyDone.length+'/4';if(new URLSearchParams(location.search).get('academy')==='1')go('academy');refresh($('#terminalSymbol')?.value||'BTCUSDT',$('#terminalInterval')?.value||'15m').then(()=>{tickerCards();if($('#connectionText'))$('#connectionText').textContent='Источник подключён';if($('#connectionSub'))$('#connectionSub').textContent='Публичные рыночные данные'});setInterval(tickerCards,5000);setInterval(()=>{const s=$('#terminalSymbol').value;refresh(s,$('#terminalInterval').value)},60000);
 })();
