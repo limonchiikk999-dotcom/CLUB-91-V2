@@ -47,31 +47,52 @@ return '<div class="lesson-visual"><div class="lesson-visual-head"><span class="
 function getChartConfig(){return{exchange:document.getElementById('academyExchange').value,symbol:document.getElementById('academySymbol').value,interval:document.getElementById('academyInterval').value};}
 function intervalFor(exchange,interval){if(exchange==='bybit')return({'15m':'15','1h':'60','4h':'240','1d':'D'})[interval];if(exchange==='okx')return({'15m':'15m','1h':'1H','4h':'4H','1d':'1D'})[interval];return interval;}
 async function fetchExchangeCandles(exchange,symbol,interval){
-let url,parse;
-if(exchange==='binance'){url='https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval='+interval+'&limit=120';parse=d=>d.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]}));}
-else if(exchange==='okx'){const inst=symbol.replace('USDT','-USDT');url='https://www.okx.com/api/v5/market/candles?instId='+inst+'&bar='+intervalFor(exchange,interval)+'&limit=120';parse=d=>d.map(x=>({time:Math.floor(+x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]})).reverse();}
-else{url='https://api.bybit.com/v5/market/kline?category=spot&symbol='+symbol+'&interval='+intervalFor(exchange,interval)+'&limit=120';parse=d=>d.map(x=>({time:Math.floor(+x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]})).reverse();}
-const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw new Error(exchange+' HTTP '+response.status);const json=await response.json();let rows;if(exchange==='binance')rows=json;else if(exchange==='okx'){if(json.code!=='0')throw new Error(json.msg||'OKX data error');rows=json.data;}else{if(json.retCode!==0)throw new Error(json.retMsg||'Bybit data error');rows=json.result.list;}
-const data=parse(rows).filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.open)&&Number.isFinite(x.close)).sort((a,b)=>a.time-b.time);
-if(!data.length)throw new Error('Пустой ответ биржи');return data;
+let urls=[];
+if(exchange==='binance')urls=[
+'https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval='+interval+'&limit=120',
+'https://data-api.binance.vision/api/v3/klines?symbol='+symbol+'&interval='+interval+'&limit=120',
+'https://api1.binance.com/api/v3/klines?symbol='+symbol+'&interval='+interval+'&limit=120'
+];
+else if(exchange==='okx')urls=['https://www.okx.com/api/v5/market/candles?instId='+symbol.replace('USDT','-USDT')+'&bar='+intervalFor(exchange,interval)+'&limit=120'];
+else urls=['https://api.bybit.com/v5/market/kline?category=spot&symbol='+symbol+'&interval='+intervalFor(exchange,interval)+'&limit=120'];
+let lastError=null;
+for(const url of urls){
+const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
+try{
+const response=await fetch(url,{cache:'no-store',signal:controller.signal});
+if(!response.ok)throw new Error(exchange+' HTTP '+response.status);
+const json=await response.json();let data;
+if(exchange==='binance'){if(!Array.isArray(json))throw new Error('Binance: invalid response');data=json.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]}));}
+else if(exchange==='okx'){if(json.code!=='0')throw new Error(json.msg||'OKX data error');data=json.data.map(x=>({time:Math.floor(+x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]})).reverse();}
+else{if(json.retCode!==0)throw new Error(json.retMsg||'Bybit data error');data=json.result.list.map(x=>({time:Math.floor(+x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]})).reverse();}
+data=data.filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.open)&&Number.isFinite(x.close)).sort((a,b)=>a.time-b.time);
+if(!data.length)throw new Error('Биржа вернула пустой список свечей');
+return data;
+}catch(e){lastError=e;console.warn('CLUB91 API endpoint failed',url,e);}finally{clearTimeout(timer);}
 }
-function emaValues(data,period){let ema=null;const k=2/(period+1);return data.map((d,i)=>{ema=ema===null?d.close:d.close*k+ema*(1-k);return{time:d.time,value:ema};});}
+throw lastError||new Error('Источник данных недоступен');
+}
 function decorateChart(state,data,config){
 const {chart,candle,container,key}=state;
 if(state.ema20){chart.removeSeries(state.ema20);state.ema20=null;}if(state.ema50){chart.removeSeries(state.ema50);state.ema50=null;}
+if(state.volumeSeries){chart.removeSeries(state.volumeSeries);state.volumeSeries=null;}
 if(['ema','combine'].includes(key)){state.ema20=chart.addLineSeries({color:'#f2cf83',lineWidth:2,lastValueVisible:false,priceLineVisible:false});state.ema50=chart.addLineSeries({color:'#9c978e',lineWidth:2,lastValueVisible:false,priceLineVisible:false});state.ema20.setData(emaValues(data,20));state.ema50.setData(emaValues(data,50));}
+if(key==='volume'){state.volumeSeries=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'volume',lastValueVisible:false,priceLineVisible:false});state.volumeSeries.setData(data.map(x=>({time:x.time,value:x.volume,color:x.close>=x.open?'#c9a45b99':'#8c817599'})));chart.priceScale('volume').applyOptions({scaleMargins:{top:.82,bottom:0},visible:false});}
 if(state.priceLines){state.priceLines.forEach(x=>{try{candle.removePriceLine(x)}catch{}});state.priceLines=[];}
 if(['risk','sizing','stop','rr'].includes(key)){const last=data[data.length-1].close,delta=last*.012;state.priceLines=[candle.createPriceLine({price:last+delta*2,color:'#d8ad58',lineWidth:2,lineStyle:2,axisLabelVisible:true,title:'TAKE PROFIT'}),candle.createPriceLine({price:last,color:'#eee0bf',lineWidth:2,lineStyle:0,axisLabelVisible:true,title:'ENTRY'}),candle.createPriceLine({price:last-delta,color:'#b88b4a',lineWidth:2,lineStyle:2,axisLabelVisible:true,title:'STOP LOSS'})];}
 container.querySelector('.lesson-chart-symbol').textContent=config.symbol.replace('USDT',' / USDT');
 container.querySelector('.lesson-chart-exchange').textContent=config.exchange.toUpperCase()+' · '+config.interval.toUpperCase();
 }
-async function loadLessonChart(state,config){
-const status=document.getElementById('academyDataStatus');status.textContent='Загружаем '+config.symbol+' · '+config.exchange.toUpperCase()+'…';
-const choices=[config.exchange,...['binance','okx','bybit'].filter(x=>x!==config.exchange)];let data=null,actual='';
-for(const ex of choices){try{data=await fetchExchangeCandles(ex,config.symbol,config.interval);actual=ex;break}catch(e){console.warn('CLUB91 data source',ex,e);}}
-if(!data){status.textContent='Не удалось получить котировки. Проверь подключение или выбери другую биржу.';return;}
-state.data=data;state.candle.setData(data);decorateChart(state,data,{...config,exchange:actual});state.chart.timeScale().fitContent();
-status.textContent='Данные: '+actual.toUpperCase()+' · обновление примерно раз в 30 секунд · публичный рынок';
+async function loadAllLessonCharts(){
+if(!chartStates.length)return;
+const config=getChartConfig(),status=document.getElementById('academyDataStatus');
+status.textContent='Подключаем '+config.symbol+' · '+config.exchange.toUpperCase()+'…';
+const choices=[config.exchange,...['binance','okx','bybit'].filter(x=>x!==config.exchange)];
+let data=null,actual='',errors=[];
+for(const ex of choices){try{data=await fetchExchangeCandles(ex,config.symbol,config.interval);actual=ex;break}catch(e){errors.push(ex+': '+(e.message||'ошибка'));}}
+if(!data){status.textContent='Не удалось загрузить свечи. '+errors.join(' · ');chartStates.forEach(x=>{const note=x.container.parentElement.querySelector('.lesson-chart-note');if(note)note.textContent='Источник данных временно недоступен. '+errors.join(' · ');});return;}
+chartStates.forEach(state=>{state.data=data;state.candle.setData(data);decorateChart(state,data,{...config,exchange:actual});state.chart.timeScale().fitContent();});
+status.textContent='Данные: '+actual.toUpperCase()+' · '+data.length+' свечей · обновление каждые 30 секунд · публичный рынок';
 }
 function createLessonChart(key){
 const container=document.getElementById('academy-chart-'+key);if(!container||!window.LightweightCharts)return;
