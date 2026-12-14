@@ -46,7 +46,15 @@ const urls=[
 for(const source of urls){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);try{const r=await fetch(source.url,{cache:'no-store',signal:controller.signal});if(!r.ok)continue;const j=await r.json(),price=Number(source.parse(j));if(price>0&&Number.isFinite(price)){return{lastPrice:String(price),source:source.name}}}catch{}finally{clearTimeout(timer)}}
 return null;
 }
-function compute(c){const close=c.map(x=>x.close),e20=ema(close,20),e50=ema(close,50),rv=rsi(close),last=close.at(-1),atr=c.slice(-14).reduce((s,x)=>s+x.high-x.low,0)/14,trend=e20.at(-1)>e50.at(-1)?1:-1,momentum=rv>55?1:rv<45?-1:0;let score=Math.round(50+trend*20+momentum*12);score=Math.max(0,Math.min(100,score));let decision=score>=68?'LONG':score<=32?'SHORT':'WAIT';let stopDistance=Math.max(atr*1.5,last*.003),risk=+$ ('#riskPercent')?.value||1;return{last,e20:e20.at(-1),e50:e50.at(-1),rsi:rv,atr,score,decision,entry:last,stop:decision==='SHORT'?last+stopDistance:last-stopDistance,take:decision==='SHORT'?last-stopDistance*2:last+stopDistance*2,trend,momentum}}
+function compute(c){
+const close=c.map(x=>x.close),e20=ema(close,20),e50=ema(close,50),rv=rsi(close),last=close.at(-1);
+const atr=c.slice(-14).reduce((sum,x)=>sum+x.high-x.low,0)/14;
+const trend=e20.at(-1)>e50.at(-1)?1:-1,momentum=rv>55?1:rv<45?-1:0;
+let score=Math.round(50+trend*20+momentum*12);score=Math.max(0,Math.min(100,score));
+const decision=score>=68?'LONG':score<=32?'SHORT':'WAIT';
+const stopDistance=Math.max(atr*1.5,last*.003);
+return{last,e20:e20.at(-1),e50:e50.at(-1),rsi:rv,atr,score,decision,entry:last,stop:decision==='SHORT'?last+stopDistance:last-stopDistance,take:decision==='SHORT'?last-stopDistance*2:last+stopDistance*2,trend,momentum};
+}
 function setRing(id,n){const e=$(id);if(e)e.style.setProperty('--score',n+'%')}
 function prepareTrade(side=state.tradeSide){
 const symbol=$('#terminalSymbol')?.value||'BTCUSDT',a=state.analysis;
@@ -60,14 +68,47 @@ $$('.trade-side').forEach(b=>b.classList.toggle('active',b.dataset.side===side))
 $('#openDemo').disabled=!(entry>0&&qty>0&&Number.isFinite(qty));
 return state.tradePlan;
 }
+function setText(selector,value){const el=$(selector);if(el)el.textContent=value}
 function paintAnalysis(a){
 state.analysis=a;
-$('#signalScore').textContent=a.score;$('#signalDecision').textContent=a.decision;$('#signalHint').textContent=a.decision==='WAIT'?'Факторы не дают согласованного направления':'Есть направленный перевес, проверь уровни и риск';setRing('#signalRing',a.score);$('#factorEma').textContent=a.trend>0?'BULLISH':'BEARISH';$('#factorRsi').textContent=a.rsi.toFixed(1);$('#factorAtr').textContent=fmt(a.atr);$('#coreScore').textContent=a.score;$('#coreDecision').textContent=a.decision;$('#coreDescription').textContent='EMA20 '+(a.trend>0?'выше':'ниже')+' EMA50; RSI '+a.rsi.toFixed(1)+'. Это правиловая оценка, не вероятность успеха.';setRing('#coreRing',a.score);$('#coreEntry').textContent=fmt(a.entry);$('#coreStop').textContent=fmt(a.stop);$('#coreTake').textContent=fmt(a.take);$('#coreFactors').innerHTML='<div class="factor"><span>EMA 20 / 50</span><b>'+(a.trend>0?'Восходящий':'Нисходящий')+'</b></div><div class="factor"><span>RSI 14</span><b>'+a.rsi.toFixed(1)+'</b></div><div class="factor"><span>ATR 14</span><b>'+fmt(a.atr)+'</b></div><div class="factor"><span>Согласованность</span><b>'+a.score+'/100</b></div>';
-$('#terminalSignal').textContent='АНАЛИЗ: '+a.decision;
+setText('#signalScore',a.score);setText('#signalDecision',a.decision);
+setText('#signalHint',a.decision==='WAIT'?'Факторы не дают согласованного направления':'Есть направленный перевес, проверь уровни и риск');
+setRing('#signalRing',a.score);
+setText('#factorEma',a.trend>0?'BULLISH':'BEARISH');setText('#factorRsi',a.rsi.toFixed(1));setText('#factorAtr',fmt(a.atr));
+setText('#coreScore',a.score);setText('#coreDecision',a.decision);
+setText('#coreDescription','EMA20 '+(a.trend>0?'выше':'ниже')+' EMA50; RSI '+a.rsi.toFixed(1)+'. Это правиловая оценка, не вероятность успеха.');
+setRing('#coreRing',a.score);setText('#coreEntry',fmt(a.entry));setText('#coreStop',fmt(a.stop));setText('#coreTake',fmt(a.take));
+const factors=$('#coreFactors');if(factors)factors.innerHTML='<div class="factor"><span>EMA 20 / 50</span><b>'+(a.trend>0?'Восходящий':'Нисходящий')+'</b></div><div class="factor"><span>RSI 14</span><b>'+a.rsi.toFixed(1)+'</b></div><div class="factor"><span>ATR 14</span><b>'+fmt(a.atr)+'</b></div><div class="factor"><span>Согласованность</span><b>'+a.score+'/100</b></div>';
+setText('#terminalSignal','АНАЛИЗ: '+a.decision);
 prepareTrade(state.tradeSide);
 save();updateStats();
 }
-async function refresh(sym,interval){try{$('#chartStatus')&&($('#chartStatus').textContent='Получаем свечи…');if($('#terminalChartStatus'))$('#terminalChartStatus').textContent='Загружаем публичные свечи…';let c=await getKlines(sym,interval);state.candles=c;const a=compute(c);paintAnalysis(a);$('#terminalPrice').textContent=fmt(a.last);$('#lastUpdated').textContent='Обновлено '+new Date().toLocaleTimeString();$('#chartStatus')&&($('#chartStatus').textContent='Данные '+(state.marketSource||'биржи')+' · '+c.length+' свечей');if($('#terminalChartStatus'))$('#terminalChartStatus').textContent='● '+(state.marketSource||'Биржа')+' · '+c.length+' свечей · обновление раз в минуту';$('#regimeTitle').textContent=a.trend>0?'Восходящий уклон':'Нисходящий уклон';$('#regimeText').textContent='EMA20 '+(a.trend>0?'выше':'ниже')+' EMA50. RSI '+a.rsi.toFixed(1)+'.';$('#regimeMeter').style.width=a.score+'%';$('#volTitle').textContent=a.atr/a.last*100<1?'Умеренная':a.atr/a.last*100<2.5?'Повышенная':'Высокая';$('#volValue').textContent=(a.atr/a.last*100).toFixed(2)+'%';$('#dataQuality').textContent='Источник отвечает';$('#dataQualityText').textContent='Получена история свечей; данные могут запаздывать.';$('#dataSource').textContent='Binance public API';drawChart('overviewChart');drawChart('terminalChart');return a}catch(e){$('#connectionText').textContent='Рынок недоступен';$('#connectionSub').textContent='Нет подтверждённых данных';$('#dataQuality').textContent='Нет данных';$('#chartStatus')&&($('#chartStatus').textContent='Данные недоступны');if($('#terminalChartStatus'))$('#terminalChartStatus').textContent='Нет данных: '+e.message;toast('Не удалось получить рыночные данные. Сигнал не создан.');return null}}
+async function refresh(sym,interval){
+try{
+setText('#chartStatus','Получаем свечи…');setText('#terminalChartStatus','Загружаем публичные свечи…');
+const c=await getKlines(sym,interval);state.candles=c;
+const a=compute(c);paintAnalysis(a);
+setText('#terminalPrice',fmt(a.last));setText('#lastUpdated','Обновлено '+new Date().toLocaleTimeString());
+setText('#chartStatus','Данные '+(state.marketSource||'биржи')+' · '+c.length+' свечей');
+setText('#terminalChartStatus','● '+(state.marketSource||'Биржа')+' · '+c.length+' свечей · публичные данные');
+setText('#regimeTitle',a.trend>0?'Восходящий уклон':'Нисходящий уклон');
+setText('#regimeText','EMA20 '+(a.trend>0?'выше':'ниже')+' EMA50. RSI '+a.rsi.toFixed(1)+'.');
+const meter=$('#regimeMeter');if(meter)meter.style.width=a.score+'%';
+setText('#volTitle',a.atr/a.last*100<1?'Умеренная':a.atr/a.last*100<2.5?'Повышенная':'Высокая');
+setText('#volValue',(a.atr/a.last*100).toFixed(2)+'%');setText('#dataQuality','Источник отвечает');
+setText('#dataQualityText','Получена история свечей; данные могут запаздывать.');
+setText('#dataSource',(state.marketSource||'Биржа')+' public market data');
+drawChart('overviewChart');drawChart('terminalChart');
+return a;
+}catch(e){
+setText('#connectionText','Рынок недоступен');setText('#connectionSub','Нет подтверждённых данных');
+setText('#dataQuality','Нет данных');setText('#chartStatus','Данные недоступны');
+setText('#terminalChartStatus','Нет данных: '+e.message);
+const open=$('#openDemo');if(open)open.disabled=true;
+setText('#terminalSignal','Ожидание свежего анализа');
+toast('Не удалось получить рыночные данные. Сигнал не создан.');
+return null;
+}}
 function clearPositionLines(){
 const chart=state.charts.terminalChart,series=state.chartSeries.terminalChart;
 if(chart&&series){for(const line of state.positionPriceLines){try{series.removePriceLine(line)}catch{}}state.positionPriceLines=[];}
@@ -103,9 +144,15 @@ drawPositionLines();
 function updateStats(){const pnl=state.history.reduce((s,x)=>s+x.pnl,0);$('#balanceValue').textContent=money(state.balance);$('#activeCount').textContent=state.positions.length;$('#closedCount').textContent=state.history.length;$('#pnlValue').textContent=money(pnl);$('#performancePnl').textContent=money(pnl);const wins=state.history.filter(x=>x.pnl>0).length;$('#winsCount').textContent=wins;$('#lossCount').textContent=state.history.length-wins;$('#winRate').textContent=state.history.length?Math.round(wins/state.history.length*100)+'%':'0%';renderPositions()}
 function renderPositions(){const el=$('#positionsList');if(!el)return;if(!state.positions.length){el.innerHTML='<div class="empty">Открытых демо-позиций нет.</div>';return}el.innerHTML=state.positions.map(p=>'<div class="list-item"><span><b>'+p.symbol+'</b> · '+p.side+'<br><small class="muted">Entry '+fmt(p.entry)+' · SL '+fmt(p.stop)+' · TP '+fmt(p.take)+'</small></span><button class="btn ghost" data-close="'+p.id+'">Закрыть</button></div>').join('');$$('[data-close]').forEach(b=>b.onclick=()=>closePosition(+b.dataset.close))}
 function openPosition(){
-const plan=prepareTrade(state.tradeSide);if(!plan)return;
+const plan=prepareTrade(state.tradeSide);
+if(!plan||!state.analysis||!state.candles.length){toast('Сначала дождись свежих рыночных данных.');return;}
+if(!Number.isFinite(plan.entry)||!Number.isFinite(plan.stop)||!Number.isFinite(plan.take)||!Number.isFinite(plan.qty)||plan.qty<=0){toast('Не удалось рассчитать уровни сделки.');return;}
+const duplicate=state.positions.some(p=>p.symbol===plan.symbol&&p.side===plan.side);
+if(duplicate){toast('Такая демо-позиция уже открыта.');return;}
 const p={id:Date.now(),symbol:plan.symbol,side:plan.side,entry:plan.entry,stop:plan.stop,take:plan.take,qty:plan.qty,risk:plan.risk,opened:new Date().toISOString(),status:'OPEN'};
-state.positions.push(p);state.signals.unshift({...p,decision:p.side,time:p.opened,status:'OPEN'});state.signals=state.signals.slice(0,100);save();updateStats();updateTerminalPriceLines();toast('Демо-сделка '+p.side+' открыта. Уровни установлены на графике.');
+state.positions.push(p);state.signals.unshift({...p,decision:p.side,time:p.opened,status:'OPEN'});
+state.signals=state.signals.slice(0,100);save();updateStats();updateTerminalPriceLines();
+toast('Демо-сделка '+p.side+' открыта. Entry, SL и TP отмечены на графике.');
 }
 function closePosition(id,price,reason='MANUAL'){
 const i=state.positions.findIndex(p=>p.id===id);if(i<0)return;
@@ -120,7 +167,7 @@ const symbols=['BTCUSDT','ETHUSDT','SOLUSDT'],results=await Promise.all(symbols.
 for(const [s,d] of results){
 if(!d)continue;const price=+d.lastPrice;state.prices[s]=price;
 let el=$('#coin-'+s);if(el){el.querySelector('.coin-price').textContent=money(price);el.querySelector('.coin-change').textContent=d.source+' · LIVE';el.querySelector('.coin-change').className='coin-change muted'}
-if(s===($('#terminalSymbol')?.value||'BTCUSDT')){$('#terminalPrice').textContent=fmt(price);if($('#terminalChartTitle'))$('#terminalChartTitle').textContent='График '+s.replace('USDT',' / USDT');if(state.analysis)prepareTrade(state.tradeSide);updateTerminalPriceLines();}
+if(s===($('#terminalSymbol')?.value||'BTCUSDT')){setText('#terminalPrice',fmt(price));if($('#terminalChartTitle'))$('#terminalChartTitle').textContent='График '+s.replace('USDT',' / USDT');if(state.analysis)prepareTrade(state.tradeSide);updateTerminalPriceLines();}
 for(const pos of [...state.positions]){
 if(pos.symbol!==s)continue;
 const hitStop=pos.side==='LONG'?price<=pos.stop:price>=pos.stop,hitTake=pos.side==='LONG'?price>=pos.take:price<=pos.take;
@@ -130,7 +177,7 @@ if(hitStop)closePosition(pos.id,price,'STOP_LOSS');else if(hitTake)closePosition
 }
 function marketMarkup(){ $('#marketCards').innerHTML=['BTCUSDT','ETHUSDT','SOLUSDT'].map(s=>'<div class="coin" id="coin-'+s+'"><div class="coin-head"><b>'+s.replace('USDT',' / USDT')+'</b><span>24H</span></div><div class="coin-price">--</div><div class="coin-change muted">Получаем данные…</div></div>').join('')}
 $('#openDemo').onclick=openPosition;$('.trade-side').forEach(b=>b.onclick=()=>{state.tradeSide=b.dataset.side;prepareTrade(state.tradeSide)});$('#refreshAnalysis').onclick=()=>refresh($('#terminalSymbol').value,$('#terminalInterval').value);if($('#runScan'))$('#runScan').onclick=async()=>{const b=$('#runScan');b.textContent='◌ Сканирование…';await refresh($('#terminalSymbol').value,$('#terminalInterval').value);b.textContent='↻ Запустить сканирование'};
-$('#terminalSymbol').onchange=()=>{state.tradePlan=null;if($('#terminalChartTitle'))$('#terminalChartTitle').textContent='График '+$('#terminalSymbol').value.replace('USDT',' / USDT');refresh($('#terminalSymbol').value,$('#terminalInterval').value).then(()=>drawPositionLines())};$('#terminalInterval').onchange=()=>refresh($('#terminalSymbol').value,$('#terminalInterval').value);$('#overviewSymbol').onchange=()=>refresh($('#overviewSymbol').value,$('#overviewInterval').value);$('#overviewInterval').onchange=()=>refresh($('#overviewSymbol').value,$('#overviewInterval').value);$('#riskPercent').onchange=()=>state.analysis&&paintAnalysis(state.analysis);
+$('#terminalSymbol').onchange=()=>{state.analysis=null;state.tradePlan=null;$('#openDemo').disabled=true;$('#terminalSignal').textContent='Загружаем новый рынок…';if($('#terminalChartTitle'))$('#terminalChartTitle').textContent='График '+$('#terminalSymbol').value.replace('USDT',' / USDT');refresh($('#terminalSymbol').value,$('#terminalInterval').value).then(()=>drawPositionLines())};$('#terminalInterval').onchange=()=>{state.analysis=null;$('#openDemo').disabled=true;$('#terminalSignal').textContent='Загружаем новый таймфрейм…';refresh($('#terminalSymbol').value,$('#terminalInterval').value)};$('#overviewSymbol').onchange=()=>refresh($('#overviewSymbol').value,$('#overviewInterval').value);$('#overviewInterval').onchange=()=>refresh($('#overviewSymbol').value,$('#overviewInterval').value);$('#riskPercent').onchange=()=>state.analysis&&paintAnalysis(state.analysis);
 $$('.lesson-toggle').forEach(b=>b.onclick=()=>{let e=b.nextElementSibling;e.hidden=!e.hidden;b.textContent=e.hidden?'Открыть урок →':'Свернуть урок ↑'});
 $$('.quiz-option').forEach(b=>b.onclick=()=>{$('#quizFeedback').textContent=b.dataset.answer==='b'?'Верно. ATR измеряет волатильность, а не направление.':'Неверно. ATR измеряет волатильность, а не направление.';$('#quizFeedback').style.color=b.dataset.answer==='b'?'#73c99a':'#e47777'});
 $('#runLab').onclick=async()=>{const el=$('#labResult');el.textContent='Загружаем историю и считаем пересечения…';try{let c=await getKlines($('#labSymbol').value,$('#labInterval').value),cl=c.map(x=>x.close),a=ema(cl,20),b=ema(cl,50),cross=0;for(let i=1;i<a.length;i++)if((a[i-1]-b[i-1])*(a[i]-b[i])<0)cross++;el.innerHTML='<b>'+c.length+' свечей проверено</b><p>Пересечений EMA20/EMA50: <b>'+cross+'</b></p><p class="muted">Это подсчёт событий, не полноценная симуляция доходности. Комиссии, проскальзывание и правила входа/выхода не смоделированы.</p>'}catch{el.textContent='История недоступна. Эксперимент не выполнен.'}};
