@@ -13,29 +13,27 @@ $$('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.page));$$('[data-go]').f
 function ema(a,p){let k=2/(p+1),v=a[0];return a.map((x,i)=>v=i?x*k+v*(1-k):x)}
 function rsi(a,p=14){if(a.length<=p)return 50;let gains=0,loss=0;for(let i=a.length-p;i<a.length;i++){let d=a[i]-a[i-1];if(d>0)gains+=d;else loss-=d}return loss===0?100:100-100/(1+(gains/p)/(loss/p))}
 async function getKlines(sym,interval){
-const binanceUrls=[
-'https://api.binance.com/api/v3/klines?symbol='+sym+'&interval='+interval+'&limit=180',
-'https://data-api.binance.vision/api/v3/klines?symbol='+sym+'&interval='+interval+'&limit=180',
-'https://api1.binance.com/api/v3/klines?symbol='+sym+'&interval='+interval+'&limit=180'
-];
-const requests=[
-...binanceUrls.map(url=>({name:'Binance',url,parse:d=>Array.isArray(d)?d.map(x=>({time:Math.floor(+x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]})):[]})),
-{name:'OKX',url:'https://www.okx.com/api/v5/market/candles?instId='+sym.replace('USDT','-USDT')+'&bar='+({'15m':'15m','1h':'1H','4h':'4H','1d':'1D'}[interval]||'15m')+'&limit=180',parse:d=>d.code==='0'&&Array.isArray(d.data)?d.data.slice().reverse().map(x=>({time:Math.floor(+x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]})):[]},
-{name:'Bybit',url:'https://api.bybit.com/v5/market/kline?category=spot&symbol='+sym+'&interval='+({'15m':'15','1h':'60','4h':'240','1d':'D'}[interval]||'15')+'&limit=180',parse:d=>d.retCode===0&&d.result&&Array.isArray(d.result.list)?d.result.list.slice().reverse().map(x=>({time:Math.floor(+x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]})):[]}
+const urls=[
+{name:'Binance',url:'https://api.binance.com/api/v3/klines?symbol='+sym+'&interval='+interval+'&limit=180',parse:d=>Array.isArray(d)?d:[]},
+{name:'Binance',url:'https://api1.binance.com/api/v3/klines?symbol='+sym+'&interval='+interval+'&limit=180',parse:d=>Array.isArray(d)?d:[]},
+{name:'OKX',url:'https://www.okx.com/api/v5/market/candles?instId='+sym.replace('USDT','-USDT')+'&bar='+({'15m':'15m','1h':'1H','4h':'4H','1d':'1D'}[interval]||'15m')+'&limit=180',parse:d=>d.code==='0'&&Array.isArray(d.data)?d.data.slice().reverse():[]},
+{name:'Bybit',url:'https://api.bybit.com/v5/market/kline?category=spot&symbol='+sym+'&interval='+({'15m':'15','1h':'60','4h':'240','1d':'D'}[interval]||'15')+'&limit=180',parse:d=>d.retCode===0&&d.result&&Array.isArray(d.result.list)?d.result.list.slice().reverse():[]}
 ];
 const errors=[];
-for(const req of requests){
-const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5500);
+for(const req of urls){
+setText('#terminalChartStatus','Подключаем '+req.name+'…');
+const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
 try{
 const response=await fetch(req.url,{cache:'no-store',signal:controller.signal});
 if(!response.ok)throw Error('HTTP '+response.status);
-const json=await response.json(),data=req.parse(json).filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.open)&&Number.isFinite(x.high)&&Number.isFinite(x.low)&&Number.isFinite(x.close));
+const raw=await response.json(),rows=req.parse(raw);
+const data=rows.map(x=>({time:Math.floor(+x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]})).filter(x=>Number.isFinite(x.time)&&x.open>0&&x.high>0&&x.low>0&&x.close>0);
 if(data.length>30){state.marketSource=req.name;return data;}
-throw Error('Пустой или некорректный ответ');
+throw Error('Недостаточно свечей');
 }catch(e){errors.push(req.name+': '+(e.name==='AbortError'?'тайм-аут':e.message));}
 finally{clearTimeout(timer);}
 }
-throw Error('Не удалось получить свечи. '+errors.join(' · '));
+throw Error('Биржи не вернули свечи. '+errors.join(' · '));
 }
 async function getTicker(sym){
 const urls=[
@@ -87,7 +85,7 @@ async function refresh(sym,interval){
 try{
 setText('#chartStatus','Получаем свечи…');setText('#terminalChartStatus','Загружаем публичные свечи…');
 const c=await getKlines(sym,interval);state.candles=c;
-const a=compute(c);paintAnalysis(a);
+const a=compute(c);reconcilePositionsWithCandles(c,sym);paintAnalysis(a);
 setText('#terminalPrice',fmt(a.last));setText('#lastUpdated','Обновлено '+new Date().toLocaleTimeString());
 setText('#chartStatus','Данные '+(state.marketSource||'биржи')+' · '+c.length+' свечей');
 setText('#terminalChartStatus','● '+(state.marketSource||'Биржа')+' · '+c.length+' свечей · публичные данные');
@@ -109,6 +107,17 @@ setText('#terminalSignal','Ожидание свежего анализа');
 toast('Не удалось получить рыночные данные. Сигнал не создан.');
 return null;
 }}
+function reconcilePositionsWithCandles(candles,symbol){
+for(const p of [...state.positions].filter(x=>x.symbol===symbol)){
+const opened=Date.parse(p.opened||0);
+for(const c of candles.filter(x=>x.time*1000>opened)){
+const stopHit=p.side==='LONG'?c.low<=p.stop:c.high>=p.stop;
+const takeHit=p.side==='LONG'?c.high>=p.take:c.low<=p.take;
+if(stopHit){closePosition(p.id,p.stop,'STOP_LOSS');break;}
+if(takeHit){closePosition(p.id,p.take,'TAKE_PROFIT');break;}
+}
+}
+}
 function clearPositionLines(){
 const chart=state.charts.terminalChart,series=state.chartSeries.terminalChart;
 if(chart&&series){for(const line of state.positionPriceLines){try{series.removePriceLine(line)}catch{}}state.positionPriceLines=[];}
@@ -162,18 +171,33 @@ save();updateStats();updateTerminalPriceLines();toast((reason==='TAKE_PROFIT'?'�
 }
 function renderJournal(){const el=$('#journalList');if(!el)return;let a=state.signals;if(!a.length){el.innerHTML='<div class="empty">Сигналов пока нет. Запусти анализ в AI Core.</div>';return}el.innerHTML=a.slice(0,40).map(s=>'<div class="list-item"><span><b>'+s.symbol+' · '+s.decision+'</b><br><small class="muted">'+new Date(s.time).toLocaleString()+' · Entry '+fmt(s.entry)+' / SL '+fmt(s.stop)+' / TP '+fmt(s.take)+'</small></span><b>'+s.status+'</b></div>').join('')}
 function renderPerformance(){const el=$('#performanceList');if(!el)return;el.innerHTML=state.history.length?state.history.slice(0,20).map(p=>'<div class="list-item"><span><b>'+p.symbol+' · '+p.side+'</b><br><small class="muted">'+new Date(p.closed).toLocaleString()+'</small></span><b class="'+(p.pnl>=0?'up':'down')+'">'+money(p.pnl)+'</b></div>').join(''):'<div class="empty">Завершённых сделок пока нет.</div>'}
+let tickerBusy=false;
 async function tickerCards(){
-const symbols=['BTCUSDT','ETHUSDT','SOLUSDT'],results=await Promise.all(symbols.map(async s=>[s,await getTicker(s)]));
+if(tickerBusy)return;
+tickerBusy=true;
+try{
+const symbols=['BTCUSDT','ETHUSDT','SOLUSDT'];
+const results=await Promise.all(symbols.map(async s=>[s,await getTicker(s)]));
 for(const [s,d] of results){
-if(!d)continue;const price=+d.lastPrice;state.prices[s]=price;
-let el=$('#coin-'+s);if(el){el.querySelector('.coin-price').textContent=money(price);el.querySelector('.coin-change').textContent=d.source+' · LIVE';el.querySelector('.coin-change').className='coin-change muted'}
-if(s===($('#terminalSymbol')?.value||'BTCUSDT')){setText('#terminalPrice',fmt(price));if($('#terminalChartTitle'))$('#terminalChartTitle').textContent='График '+s.replace('USDT',' / USDT');if(state.analysis)prepareTrade(state.tradeSide);updateTerminalPriceLines();}
+if(!d)continue;
+const price=+d.lastPrice;state.prices[s]=price;
+const el=$('#coin-'+s);
+if(el){el.querySelector('.coin-price').textContent=money(price);el.querySelector('.coin-change').textContent=d.source+' · LIVE';el.querySelector('.coin-change').className='coin-change muted';}
+if(s===($('#terminalSymbol')?.value||'BTCUSDT')){
+setText('#terminalPrice',fmt(price));
+if($('#terminalChartTitle'))$('#terminalChartTitle').textContent='График '+s.replace('USDT',' / USDT');
+if(state.analysis)prepareTrade(state.tradeSide);
+updateTerminalPriceLines();
+}
 for(const pos of [...state.positions]){
 if(pos.symbol!==s)continue;
-const hitStop=pos.side==='LONG'?price<=pos.stop:price>=pos.stop,hitTake=pos.side==='LONG'?price>=pos.take:price<=pos.take;
-if(hitStop)closePosition(pos.id,price,'STOP_LOSS');else if(hitTake)closePosition(pos.id,price,'TAKE_PROFIT');
+const hitStop=pos.side==='LONG'?price<=pos.stop:price>=pos.stop;
+const hitTake=pos.side==='LONG'?price>=pos.take:price<=pos.take;
+if(hitStop)closePosition(pos.id,pos.stop,'STOP_LOSS');
+else if(hitTake)closePosition(pos.id,pos.take,'TAKE_PROFIT');
 }
 }
+}finally{tickerBusy=false;}
 }
 function marketMarkup(){ $('#marketCards').innerHTML=['BTCUSDT','ETHUSDT','SOLUSDT'].map(s=>'<div class="coin" id="coin-'+s+'"><div class="coin-head"><b>'+s.replace('USDT',' / USDT')+'</b><span>24H</span></div><div class="coin-price">--</div><div class="coin-change muted">Получаем данные…</div></div>').join('')}
 $('#openDemo').onclick=openPosition;$('.trade-side').forEach(b=>b.onclick=()=>{state.tradeSide=b.dataset.side;prepareTrade(state.tradeSide)});$('#refreshAnalysis').onclick=()=>refresh($('#terminalSymbol').value,$('#terminalInterval').value);if($('#runScan'))$('#runScan').onclick=async()=>{const b=$('#runScan');b.textContent='◌ Сканирование…';await refresh($('#terminalSymbol').value,$('#terminalInterval').value);b.textContent='↻ Запустить сканирование'};
