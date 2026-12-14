@@ -64,3 +64,18 @@
 .welcome-center p{font-size:clamp(11px,2.4vw,14px)}
 @media(max-width:600px){.welcome-center{width:100%;padding:18px 12px 28px}.panther-stage{width:100%;height:clamp(145px,36vw,205px);margin:12px auto 8px}.welcome-wordmark{font-size:22px;letter-spacing:5px}.welcome-kicker{font-size:8px;letter-spacing:2.5px}.welcome-center h1{font-size:clamp(38px,10vw,52px)}.welcome-center p{font-size:11px}.welcome-enter{min-width:220px;min-height:54px}.welcome-center>small{font-size:8px;letter-spacing:2px}}
 @media(prefers-reduced-motion:reduce){.panther-pupil{animation:none}}
+
+/* Panther eyes welcome identity */
+.welcome{background:radial-gradient(ellipse at 50% 49%,#1d160b 0%,#080806 43%,#020302 78%)}
+.welcome-center{width:min(94vw,620px);padding:24px 18px 34px}
+.welcome-rings{display:none}
+.panther-stage{position:relative;width:min(94vw,620px);height:clamp(150px,29vw,245px);margin:18px auto 10px;display:grid;place-items:center;isolation:isolate}
+.panther-shadow{position:absolute;inset:5% 2%;border-radius:50%;background:radial-gradient(ellipse at 50% 55%,#5a3a101f 0%,#17110920 42%,transparent 72%);filter:blur(14px)}
+.panther-eyes{position:relative;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 15px #d99a2e45)}
+.panther-pupil{animation:pantherGaze 8s ease-in-out infinite}
+.panther-pupil:nth-of-type(2){animation-delay:.08s}
+@keyframes pantherGaze{0%,100%{transform:translateX(-17px)}50%{transform:translateX(17px)}}
+.welcome-center h1{font-size:clamp(39px,8vw,66px);margin:7px 0 12px}
+.welcome-center p{font-size:clamp(11px,2.4vw,14px)}
+@media(max-width:600px){.welcome-center{width:100%;padding:18px 12px 28px}.panther-stage{width:100%;height:clamp(145px,36vw,205px);margin:12px auto 8px}.welcome-wordmark{font-size:22px;letter-spacing:5px}.welcome-kicker{font-size:8px;letter-spacing:2.5px}.welcome-center h1{font-size:clamp(38px,10vw,52px)}.welcome-center p{font-size:11px}.welcome-enter{min-width:220px;min-height:54px}.welcome-center>small{font-size:8px;letter-spacing:2px}}
+@media(prefers-reduced-motion:reduce){.panther-pupil{animation:none}}
