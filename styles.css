@@ -79,3 +79,9 @@
 .welcome-center p{font-size:clamp(11px,2.4vw,14px)}
 @media(max-width:600px){.welcome-center{width:100%;padding:18px 12px 28px}.panther-stage{width:100%;height:clamp(145px,36vw,205px);margin:12px auto 8px}.welcome-wordmark{font-size:22px;letter-spacing:5px}.welcome-kicker{font-size:8px;letter-spacing:2.5px}.welcome-center h1{font-size:clamp(38px,10vw,52px)}.welcome-center p{font-size:11px}.welcome-enter{min-width:220px;min-height:54px}.welcome-center>small{font-size:8px;letter-spacing:2px}}
 @media(prefers-reduced-motion:reduce){.panther-pupil{animation:none}}
+
+/* Exact reference artwork welcome screen */
+.welcome-exact{position:fixed;inset:0;z-index:9999;background:#000;display:grid;place-items:center;padding:0;overflow:hidden}
+.welcome-exact .welcome-image-button{display:block;position:relative;width:100%;height:100%;padding:0;margin:0;border:0;background:#000;cursor:pointer;overflow:hidden}
+.welcome-exact .welcome-image-button img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:#000}
+.welcome-exact .welcome-image-button:focus-visible{outline:2px solid #e8b94f;outline-offset:-5px}
