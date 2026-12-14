@@ -68,6 +68,7 @@ return state.tradePlan;
 }
 function setText(selector,value){const el=$(selector);if(el)el.textContent=value}
 function paintAnalysis(a){
+setText('#wallTrend',a.trend>0?'BULLISH':'BEARISH');setText('#wallEma20',fmt(a.e20));setText('#wallEma50',fmt(a.e50));setText('#wallRsi',a.rsi.toFixed(1));setText('#wallMomentum',a.rsi.toFixed(0));setText('#wallMomentumState',a.momentum>0?'POSITIVE':a.momentum<0?'NEGATIVE':'NEUTRAL');const mg=$('.momentum-gauge');if(mg)mg.style.setProperty('--momentum',a.rsi+'%');setText('#wallAtr',fmt(a.atr));setText('#wallDecision',a.decision);setText('#wallScore',a.score);const wf=$('#wallScoreFill');if(wf)wf.style.width=a.score+'%';setText('#wallSignalText',a.decision==='WAIT'?'Нет достаточного совпадения факторов.':'Есть направленный перевес. Проверь риск и уровни.');
 state.analysis=a;
 setText('#signalScore',a.score);setText('#signalDecision',a.decision);
 setText('#signalHint',a.decision==='WAIT'?'Факторы не дают согласованного направления':'Есть направленный перевес, проверь уровни и риск');
@@ -96,7 +97,7 @@ setText('#volTitle',a.atr/a.last*100<1?'Умеренная':a.atr/a.last*100<2.5
 setText('#volValue',(a.atr/a.last*100).toFixed(2)+'%');setText('#dataQuality','Источник отвечает');
 setText('#dataQualityText','Получена история свечей; данные могут запаздывать.');
 setText('#dataSource',(state.marketSource||'Биржа')+' public market data');
-drawChart('overviewChart');drawChart('terminalChart');
+drawChart('overviewChart');drawChart('terminalChart');drawChart('wallChart');setText('#wallChartStatus','Свечи '+(state.marketSource||'биржи')+' · '+c.length);
 return a;
 }catch(e){
 setText('#connectionText','Рынок недоступен');setText('#connectionSub','Нет подтверждённых данных');
@@ -150,7 +151,7 @@ function updateTerminalPriceLines(){
 const series=state.chartSeries.terminalChart;if(!series)return;
 drawPositionLines();
 }
-function updateStats(){const pnl=state.history.reduce((s,x)=>s+x.pnl,0);$('#balanceValue').textContent=money(state.balance);$('#activeCount').textContent=state.positions.length;$('#closedCount').textContent=state.history.length;$('#pnlValue').textContent=money(pnl);$('#performancePnl').textContent=money(pnl);const wins=state.history.filter(x=>x.pnl>0).length;$('#winsCount').textContent=wins;$('#lossCount').textContent=state.history.length-wins;$('#winRate').textContent=state.history.length?Math.round(wins/state.history.length*100)+'%':'0%';renderPositions()}
+function updateStats(){const pnl=state.history.reduce((s,x)=>s+x.pnl,0);setText('#wallBalance',money(state.balance));setText('#wallPositions',state.positions.length);setText('#wallClosed',state.history.length);setText('#wallPnl',money(pnl));$('#balanceValue').textContent=money(state.balance);$('#activeCount').textContent=state.positions.length;$('#closedCount').textContent=state.history.length;$('#pnlValue').textContent=money(pnl);$('#performancePnl').textContent=money(pnl);const wins=state.history.filter(x=>x.pnl>0).length;$('#winsCount').textContent=wins;$('#lossCount').textContent=state.history.length-wins;$('#winRate').textContent=state.history.length?Math.round(wins/state.history.length*100)+'%':'0%';renderPositions()}
 function renderPositions(){const el=$('#positionsList');if(!el)return;if(!state.positions.length){el.innerHTML='<div class="empty">Открытых демо-позиций нет.</div>';return}el.innerHTML=state.positions.map(p=>'<div class="list-item"><span><b>'+p.symbol+'</b> · '+p.side+'<br><small class="muted">Entry '+fmt(p.entry)+' · SL '+fmt(p.stop)+' · TP '+fmt(p.take)+'</small></span><button class="btn ghost" data-close="'+p.id+'">Закрыть</button></div>').join('');$$('[data-close]').forEach(b=>b.onclick=()=>closePosition(+b.dataset.close))}
 function openPosition(){
 const plan=prepareTrade(state.tradeSide);
@@ -180,7 +181,7 @@ const symbols=['BTCUSDT','ETHUSDT','SOLUSDT'];
 const results=await Promise.all(symbols.map(async s=>[s,await getTicker(s)]));
 for(const [s,d] of results){
 if(!d)continue;
-const price=+d.lastPrice;state.prices[s]=price;
+const price=+d.lastPrice;state.prices[s]=price;const wallId=s==='BTCUSDT'?'#wallBtc':s==='ETHUSDT'?'#wallEth':'#wallSol';setText(wallId,money(price));setText('#wallSource',d.source+' · публичная котировка');setText('#wallDataStatus','Источник отвечает: '+d.source);
 const el=$('#coin-'+s);
 if(el){el.querySelector('.coin-price').textContent=money(price);el.querySelector('.coin-change').textContent=d.source+' · LIVE';el.querySelector('.coin-change').className='coin-change muted';}
 if(s===($('#terminalSymbol')?.value||'BTCUSDT')){
