@@ -16,7 +16,7 @@ function navigate(page,animate=true){if(!labels[page])return;const old=$('.page.
 $$('.nav-link').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.go)));
 const initialRoute=location.hash.slice(1);if(labels[initialRoute])navigate(initialRoute,false);const brand=$('.brand');brand?.addEventListener('click',e=>{e.preventDefault();navigate('overview')});
-$('#welcomeEnter')?.addEventListener('click',()=>{$('#welcomeScreen')?.classList.add('exit');setTimeout(()=>{$('#welcomeScreen')?.remove()},800)});
+$('#welcomeEnter')?.addEventListener('click',(event)=>{event.preventDefault();const screen=$('#welcomeScreen');if(!screen)return;screen.classList.add('exit');setTimeout(()=>{screen.remove();document.body.classList.add('club-entered')},780)});
 $('#mobileMenu')?.addEventListener('click',()=>$('#sidebar')?.classList.toggle('open'));
 function ema(values,period){if(!values.length)return[];const k=2/(period+1);let v=values[0];return values.map((x,i)=>{v=i?x*k+v*(1-k):x;return v})}
 function rsi(values,period=14){if(values.length<=period)return 50;let gain=0,loss=0;for(let i=values.length-period;i<values.length;i++){const diff=values[i]-values[i-1];if(diff>0)gain+=diff;else loss-=diff}if(loss===0)return 100;if(gain===0)return 0;return 100-100/(1+(gain/period)/(loss/period))}
