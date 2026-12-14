@@ -1,0 +1,34 @@
+/* CLUB 91 V2 EXPERIENCE SYSTEM */
+:root{--c91-gold:#e7bd68;--c91-gold-hot:#ffe6a1;--c91-ink:#070706;--c91-panel:#11100d;--c91-line:#74572d}
+html{scroll-behavior:smooth}
+body{background-color:var(--c91-ink)}
+.shell{min-height:100svh}
+.side{background:linear-gradient(180deg,#100e0a 0%,#090908 70%);border-right:1px solid #6c502a;box-shadow:12px 0 42px #0008}
+.brand{color:#f4e3bc;text-shadow:0 0 20px #d8ad581c}
+.nav button{position:relative;overflow:hidden;transition:background .25s,border-color .25s,color .25s,transform .25s}
+.nav button:before{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:linear-gradient(180deg,transparent,var(--c91-gold-hot),transparent);opacity:0;transition:opacity .25s}
+.nav button:hover{transform:translateX(3px);background:#d8ad5814}
+.nav button.active{background:linear-gradient(90deg,#d8ad5828,#d8ad5805);color:#ffe7ad;box-shadow:inset 2px 0 #e7bd68,0 0 22px #d8ad5810}
+.nav button.active:before{opacity:1}
+.main{min-width:0}
+.content{width:100%;max-width:1760px;padding:clamp(16px,2.4vw,38px)}
+.top{backdrop-filter:blur(18px);background:#090907eF;border-bottom-color:#594323}
+.page{will-change:opacity,transform}
+.page.active{animation:c91ScreenIn .62s cubic-bezier(.16,1,.3,1) both}
+@keyframes c91ScreenIn{0%{opacity:0;transform:translate3d(0,22px,0);filter:blur(3px)}100%{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
+.card,.panel,.monitor-screen{background:linear-gradient(145deg,#17140e 0%,#0d0c09 75%)}
+.btn{border-radius:999px;box-shadow:0 0 18px #d8ad5822,inset 0 1px #fff5;transition:transform .2s,box-shadow .2s,filter .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 0 26px #e4b85d55;filter:brightness(1.08)}
+.btn.ghost{background:#17130c;color:#f1d18d;border-color:#96703a}
+#c91Transition{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:radial-gradient(circle at center,#241a0b 0,#090806 34%,#030303 78%);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s,visibility .24s}
+#c91Transition.active{opacity:1;visibility:visible}
+.c91-transition-core{position:relative;width:clamp(116px,22vw,174px);aspect-ratio:1;display:grid;place-items:center}
+.c91-transition-core:before,.c91-transition-core:after{content:"";position:absolute;inset:0;border:1px solid #e8bd68;border-radius:50%;box-shadow:0 0 26px #d8ad5840,inset 0 0 26px #d8ad5818}
+.c91-transition-core:after{inset:13px;border-style:dashed;border-color:#a77b38;animation:c91Orbit 7s linear infinite}
+.c91-progress{position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(from -90deg,#ffe9ac var(--c91-progress,0%),#3a2a12 0);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))}
+.c91-transition-mark{font:800 30px Manrope, sans-serif;color:#f5d894;text-shadow:0 0 22px #e5b657;letter-spacing:3px}
+.c91-transition-caption{position:absolute;top:calc(100% + 24px);white-space:nowrap;color:#c5a568;font:700 9px 'DM Sans',sans-serif;letter-spacing:3px}
+@keyframes c91Orbit{to{transform:rotate(360deg)}}
+@media(max-width:760px){.content{padding:16px 13px}.side{width:210px}.main{margin-left:210px;width:calc(100% - 210px)}.top{padding:0 16px}}
+@media(max-width:560px){.side{width:66px;padding:18px 7px}.brand{font-size:0;padding:8px 0 28px;text-align:center}.brand:first-letter{font-size:24px}.brand small,.side-label,.side-foot,.nav button:not(.active){font-size:0}.nav button{padding:13px 8px;text-align:center}.nav button span{width:auto;font-size:18px}.nav button.active{font-size:0}.nav button.active span{font-size:18px}.main{margin-left:66px;width:calc(100% - 66px)}.top{height:62px}.tag{padding:6px 8px;font-size:8px}}
+@media(prefers-reduced-motion:reduce){#c91Transition,.page,.nav button,.btn{transition:none!important;animation:none!important}}
