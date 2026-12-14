@@ -25,3 +25,9 @@
 .scanner-ring{transition:background .08s linear,filter .3s ease;filter:drop-shadow(0 0 12px #d8ad5830)}
 .scanner-ring-inner{box-shadow:inset 0 0 34px #d8ad580b}
 @media(max-width:700px){.gold-select{min-width:0}.gold-select-trigger{min-height:46px;padding:12px 13px}.gold-select-menu{max-height:260px;overflow:auto}.scanner-stage .toolbar{gap:10px}.scanner-stage .toolbar label{flex:1;min-width:0}}
+
+/* Remove browser blue tap/focus tint from custom choice controls */
+.gold-select-trigger,.gold-select-option{-webkit-tap-highlight-color:transparent;appearance:none;-webkit-appearance:none;outline:none}
+.gold-select-option:focus,.gold-select-option:focus-visible{outline:1px solid #d8ad58;outline-offset:-2px;background:linear-gradient(90deg,#d8ad5830,#d8ad580b);color:#ffe3a2}
+.gold-select-option.selected{background:linear-gradient(90deg,#d8ad5833,#d8ad580d)!important;border-color:#9b783d!important;color:#ffe3a2!important;box-shadow:inset 3px 0 #f0d18a!important}
+.gold-select-trigger:active{background:linear-gradient(145deg,#2b2212,#11100c)}
