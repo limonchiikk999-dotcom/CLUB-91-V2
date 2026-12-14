@@ -95,3 +95,45 @@
 .trade-side.active{background:linear-gradient(130deg,#f0d18a,#b98a3c);color:#171108;border-color:#f0d18a;box-shadow:0 0 18px #d8ad5840}
 #terminalChart{min-height:360px}
 @media(max-width:700px){.trade-side-pick{align-items:flex-start;flex-direction:column}.chart.large{height:390px;min-height:390px}}
+
+/* CLUB 91 Royal Command Center */
+.command-center{margin:24px 0 32px;padding:18px;border:1px solid #5b4729;border-radius:20px;background:linear-gradient(145deg,#17150f,#090909 68%);box-shadow:0 18px 55px #0009,inset 0 1px #e6c77a22;overflow:hidden}
+.command-hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:290px;border:1px solid #49391f;border-radius:15px;overflow:hidden;background:radial-gradient(ellipse at 70% 50%,#6b4b1d33,transparent 55%),#080807}
+.command-copy{padding:clamp(22px,4vw,48px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;position:relative;z-index:1}
+.command-copy h2{font:800 clamp(27px,4vw,48px) Manrope;line-height:1.04;letter-spacing:-1.6px;margin:5px 0 13px;color:#f5eddb}
+.command-copy h2 em{font-style:normal;color:var(--gold2);text-shadow:0 0 24px #d8ad5844}
+.command-copy p{max-width:510px;color:#aaa08d;line-height:1.8;font-size:13px;margin:0 0 20px}
+.command-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.command-copy>small{font-size:8px;letter-spacing:2px;color:#887653}
+.command-portrait{position:relative;min-height:290px;overflow:hidden}
+.command-portrait:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#080807 0%,transparent 35%),linear-gradient(0deg,#080807aa,transparent 35%)}
+.command-portrait img{width:100%;height:100%;min-height:290px;object-fit:cover;object-position:center 42%;display:block;filter:contrast(1.08) saturate(.82)}
+.portrait-label{position:absolute;z-index:1;right:20px;bottom:17px;text-align:right;text-shadow:0 2px 12px #000}
+.portrait-label b{display:block;color:#f0d18a;font:800 21px Manrope;letter-spacing:3px}
+.portrait-label span{font-size:8px;letter-spacing:2px;color:#e3d2ad}
+.monitor-wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.monitor-screen{position:relative;min-width:0;min-height:190px;padding:15px;border:1px solid #49391f;border-radius:12px;background:linear-gradient(145deg,#171711,#0b0b09 75%);box-shadow:inset 0 1px #f4d28b12,0 8px 22px #0005;overflow:hidden}
+.monitor-screen:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 100% 0%,#d8ad580c,transparent 55%)}
+.monitor-head{display:flex;justify-content:space-between;align-items:center;color:#b99a5c;font-size:8px;letter-spacing:1.6px;font-weight:800;margin-bottom:13px}
+.monitor-screen h3{font-size:15px;margin-bottom:13px}
+.monitor-chip{border:1px solid #5b4729;border-radius:20px;padding:4px 7px;font-size:7px;color:#d6bd85}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#82c99a;box-shadow:0 0 10px #82c99a}
+.monitor-quote,.monitor-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #282319;color:#938b7b;font-size:10px}
+.monitor-quote b,.monitor-row b{color:#e8dfcc;font-variant-numeric:tabular-nums}
+.monitor-screen>small{display:block;color:#847a67;font-size:8px;margin-top:9px}
+.monitor-big{font:800 24px Manrope;color:#f0d18a;margin:15px 0;text-shadow:0 0 18px #d8ad5830}
+.wall-chart{height:102px;width:100%;margin-top:5px}
+.momentum-gauge{width:78px;height:78px;border-radius:50%;margin:12px auto 10px;display:grid;place-items:center;background:conic-gradient(#d8ad58 var(--momentum,0%),#28251e 0);position:relative}
+.momentum-gauge:before{content:"";position:absolute;inset:6px;border-radius:50%;background:#11110e}
+.momentum-gauge>div{position:relative;text-align:center}.momentum-gauge b{display:block;font:800 19px Manrope;color:#f2d48e}.momentum-gauge small{font-size:7px;color:#8f8675}
+.monitor-score{display:flex;align-items:center;gap:12px;margin:12px 0}
+.monitor-score>div:first-child b{display:block;font:800 25px Manrope;color:#f0d18a}
+.monitor-score small{font-size:7px;color:#928873;letter-spacing:1px}
+.score-track{height:7px;flex:1;background:#30291d;border-radius:10px;overflow:hidden}
+.score-track i{display:block;width:0;height:100%;border-radius:10px;background:linear-gradient(90deg,#8b6329,#ffe09a);box-shadow:0 0 12px #e4b85b88;transition:width .8s ease}
+.monitor-signal p{font-size:10px;line-height:1.6;color:#948b7a}
+.wall-foot{display:flex;justify-content:space-between;gap:12px;padding:13px 3px 0;color:#7e725d;font-size:8px;letter-spacing:1.4px}
+.wall-foot b{color:#d9bd7e;font-weight:600;letter-spacing:.5px}
+@media(max-width:1050px){.monitor-wall{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.command-center{padding:10px;margin:18px 0 25px;border-radius:15px}.command-hero{grid-template-columns:1fr}.command-copy{padding:22px 18px 15px}.command-copy h2{font-size:32px}.command-portrait{min-height:175px}.command-portrait img{min-height:175px;max-height:210px;object-position:center 39%}.command-portrait:after{background:linear-gradient(0deg,#080807aa,transparent 55%)}.monitor-wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.monitor-screen{min-height:180px;padding:11px}.monitor-screen h3{font-size:13px}.monitor-head{font-size:7px;letter-spacing:1px}.monitor-big{font-size:20px}.wall-chart{height:85px}.wall-foot{font-size:7px;letter-spacing:.6px}.command-actions .btn{font-size:10px;padding:10px 12px}}
+@media(max-width:390px){.monitor-wall{grid-template-columns:1fr}.monitor-screen{min-height:150px}.monitor-chart{min-height:175px}}
