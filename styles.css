@@ -81,3 +81,11 @@
 .chart-status{display:block;margin-top:10px;font-size:10px;letter-spacing:.3px;min-height:16px}
 #terminalChart{min-height:360px}
 @media(max-width:700px){#terminalChart{height:360px;min-height:360px}}
+
+.trade-side-pick{margin:14px 0 10px;padding:12px;border:1px solid #6f552d88;border-radius:11px;background:linear-gradient(145deg,#19150e,#0c0b09)}
+.trade-side-pick>span{display:block;font-size:9px;letter-spacing:1.3px;margin-bottom:9px}
+.trade-side-pick>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trade-side{margin:0!important}
+.trade-side.active{border-color:#f0d18a;background:linear-gradient(120deg,#d8ad5838,#d8ad5810);color:#ffe7ad;box-shadow:0 0 18px #d8ad5830,inset 0 0 0 1px #d8ad5844}
+#terminalChart{min-height:360px}
+@media(max-width:700px){.trade-side-pick{padding:10px}.trade-side{min-height:42px}}
