@@ -28,7 +28,7 @@ https://limonchiikk999-dotcom.github.io/CLUB-91-V2/
 - `index.html` — app shell and all eight sections.
 - `styles.css` — responsive visual system and motion.
 - `app.js` — public market data, analysis, chart, demo positions, journal and performance.
-- `lesson.html`, `scan.html`, `result.html` — legacy standalone pages retained but not linked from the redesigned workspace.
+- `lesson.html`, `scan.html`, `result.html` — compatibility redirects into the redesigned Academy, Terminal and AI Core sections.
 
 ## Deployment
 GitHub Pages deploys from the repository root. Changes may take a short time to appear; refresh the page after deployment. If a browser keeps the old version, reopen the page or clear the site cache.
