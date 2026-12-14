@@ -37,12 +37,17 @@ if(document.querySelector('#academyChartControls'))return;
 const host=document.createElement('div');host.id='academyChartControls';host.className='academy-chart-controls';
 host.innerHTML='<div class="academy-chart-controls-title"><span class="eyebrow">LIVE MARKET DATA</span><span class="academy-live-dot">ПУБЛИЧНЫЕ ДАННЫЕ · БЕЗ ОРДЕРОВ</span></div><div class="academy-chart-selects"><label>Биржа<select id="academyExchange"><option value="binance">Binance</option><option value="okx">OKX</option><option value="bybit">Bybit</option></select></label><label>Пара<select id="academySymbol"><option value="BTCUSDT">BTC / USDT</option><option value="ETHUSDT">ETH / USDT</option><option value="SOLUSDT">SOL / USDT</option></select></label><label>Таймфрейм<select id="academyInterval"><option value="15m">15 минут</option><option value="1h" selected>1 час</option><option value="4h">4 часа</option><option value="1d">1 день</option></select></label></div><div id="academyDataStatus" class="academy-data-status">Подключение к источнику данных…</div>';
 const article=document.querySelector('#lessonContent');article.parentNode.insertBefore(host,article);
-['academyExchange','academySymbol','academyInterval'].forEach(id=>document.getElementById(id).addEventListener('change',()=>loadAllLessonCharts()));
+['academyExchange','academySymbol','academyInterval'].forEach(id=>document.getElementById(id).addEventListener('change',()=>updateTradingViewCharts()));
+}
+function tvChartUrl(exchange,symbol,interval){
+const prefix={binance:'BINANCE',okx:'OKX',bybit:'BYBIT'}[exchange]||'BINANCE';
+const tvInterval={'15m':'15','1h':'60','4h':'240','1d':'D'}[interval]||'60';
+return 'https://s.tradingview.com/widgetembed/?frameElementId=club91_'+encodeURIComponent(symbol)+'&symbol='+encodeURIComponent(prefix+':'+symbol)+'&interval='+tvInterval+'&hidesidetoolbar=1&symboledit=0&saveimage=0&toolbarbg=080807&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&hideideas=1&locale=ru';
 }
 function lessonChartHTML(key){
-const meta=visualMeta[key]||['РЫНОЧНЫЙ ГРАФИК','Реальные свечи выбранного рынка.'];
+const meta=visualMeta[key]||['РЫНОЧНЫЙ ГРАФИК','Живой график выбранного инструмента.'];
 const id='academy-chart-'+key;
-return '<div class="lesson-visual"><div class="lesson-visual-head"><span class="eyebrow">'+meta[0]+'</span><span class="lesson-visual-tag">REAL OHLC DATA</span></div><div class="lesson-chart-meta"><span class="lesson-chart-symbol">BTC / USDT</span><span class="lesson-chart-exchange">BINANCE · 1H</span></div><div class="lesson-live-chart" id="'+id+'"></div><div class="lesson-chart-note">'+meta[1]+'</div></div>';
+return '<div class="lesson-visual"><div class="lesson-visual-head"><span class="eyebrow">'+meta[0]+'</span><span class="lesson-visual-tag">LIVE CHART</span></div><div class="lesson-chart-meta"><span class="lesson-chart-symbol">BTC / USDT</span><span class="lesson-chart-exchange">BINANCE · 1H</span></div><div class="lesson-live-chart" id="'+id+'"><iframe title="Живой график Binance BTCUSDT" src="'+tvChartUrl('binance','BTCUSDT','1h')+'" loading="eager" referrerpolicy="no-referrer" allowfullscreen></iframe></div><div class="lesson-chart-note">'+meta[1]+'</div></div>';
 }
 function getChartConfig(){return{exchange:document.getElementById('academyExchange').value,symbol:document.getElementById('academySymbol').value,interval:document.getElementById('academyInterval').value};}
 function intervalFor(exchange,interval){if(exchange==='bybit')return({'15m':'15','1h':'60','4h':'240','1d':'D'})[interval];if(exchange==='okx')return({'15m':'15m','1h':'1H','4h':'4H','1d':'1D'})[interval];return interval;}
@@ -89,24 +94,15 @@ const tvInterval={'15m':'15','1h':'60','4h':'240','1d':'D'}[interval]||'60';
 const src='https://s.tradingview.com/widgetembed/?symbol='+encodeURIComponent(prefix+':'+symbol)+'&interval='+tvInterval+'&hidesidetoolbar=1&symboledit=0&saveimage=0&toolbarbg=080807&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&hideideas=1&locale=ru';
 return '<iframe title="Live TradingView '+prefix+' '+symbol+'" src="'+src+'" loading="lazy" referrerpolicy="no-referrer" allowfullscreen></iframe>';
 }
-async function loadAllLessonCharts(){
-if(!chartStates.length)return;
-const config=getChartConfig(),status=document.getElementById('academyDataStatus');
-status.textContent='Подключаем '+config.symbol+' · '+config.exchange.toUpperCase()+'…';
-const choices=[config.exchange,...['binance','okx','bybit'].filter(x=>x!==config.exchange)];
-let data=null,actual='',errors=[];
-for(const ex of choices){try{data=await fetchExchangeCandles(ex,config.symbol,config.interval);actual=ex;break}catch(e){errors.push(ex+': '+(e.message||'ошибка'));}}
-if(!data){
-chartStates.forEach(state=>{
-let frame=state.container.querySelector('iframe');
-if(!frame){state.container.insertAdjacentHTML('beforeend',tradingViewEmbed(config.exchange,config.symbol,config.interval));}
-else{const html=tradingViewEmbed(config.exchange,config.symbol,config.interval);const temp=document.createElement('div');temp.innerHTML=html;frame.src=temp.querySelector('iframe').src;}
+function updateTradingViewCharts(){
+const config=getChartConfig();
+document.querySelectorAll('.lesson-live-chart').forEach(container=>{
+const frame=container.querySelector('iframe');
+if(frame)frame.src=tvChartUrl(config.exchange,config.symbol,config.interval);
+const card=container.closest('.lesson-visual');
+if(card){card.querySelector('.lesson-chart-symbol').textContent=config.symbol.replace('USDT',' / USDT');card.querySelector('.lesson-chart-exchange').textContent=config.exchange.toUpperCase()+' · '+config.interval.toUpperCase();}
 });
-status.textContent='Прямой API биржи недоступен из браузера. Показан живой график TradingView: '+config.exchange.toUpperCase()+' · '+config.symbol+'.';
-return;
-}
-chartStates.forEach(state=>{const frame=state.container.querySelector('iframe');if(frame)frame.remove();state.data=data;state.candle.setData(data);decorateChart(state,data,{...config,exchange:actual});state.chart.timeScale().fitContent();});
-status.textContent='Данные: '+actual.toUpperCase()+' · '+data.length+' свечей · обновление каждые 30 секунд · публичный рынок';
+document.getElementById('academyDataStatus').textContent='Графики TradingView · '+config.exchange.toUpperCase()+' · '+config.symbol+' · '+config.interval.toUpperCase()+' · публичные данные';
 }
 function createLessonChart(key){
 const container=document.getElementById('academy-chart-'+key);if(!container||!window.LightweightCharts)return;
@@ -117,11 +113,7 @@ if(window.ResizeObserver){const observer=new ResizeObserver(()=>chart.applyOptio
 return state;
 }
 async function loadAllLessonCharts(){const config=getChartConfig();await Promise.all(chartStates.map(x=>loadLessonChart(x,config)));}
-function startLessonCharts(){
-addChartControls();chartStates.length=0;
-document.querySelectorAll('.lesson-live-chart').forEach(el=>{const key=el.id.replace('academy-chart-','');createLessonChart(key);});
-loadAllLessonCharts();if(chartRefreshTimer)clearInterval(chartRefreshTimer);chartRefreshTimer=setInterval(loadAllLessonCharts,30000);
-}
+function startLessonCharts(){addChartControls();updateTradingViewCharts();}
 $('#lessonContent').innerHTML=d.sections.map((s,i)=>'<section class="lesson-section" id="'+s[0]+'"><div class="eyebrow">PART '+String(i+1).padStart(2,'0')+'</div><h2>'+s[1]+'</h2><p>'+s[2]+'</p><div class="lesson-insight">'+s[3]+'</div>'+lessonChartHTML(s[0])+'</section>').join('');
 startLessonCharts();
 $('#lessonToc').innerHTML=d.sections.map((s,i)=>'<a href="#'+s[0]+'">'+String(i+1).padStart(2,'0')+'. '+s[1]+'</a>').join('');
