@@ -8,7 +8,45 @@
 };
 const id=new URLSearchParams(location.search).get('id')||'1',d=lessons[id]||lessons['1'];const $=s=>document.querySelector(s);
 $('#lessonNumber').textContent='LESSON '+d.num;$('#lessonCategory').textContent=d.cat;$('#lessonTitle').innerHTML=d.title;$('#lessonLead').textContent=d.lead;$('#lessonIndex').textContent=d.num;$('#lessonDuration').textContent=d.duration;$('#lessonTip').textContent=d.tip;document.title='CLUB 91 Academy | '+d.title.replace(/<[^>]*>/g,'');
-$('#lessonContent').innerHTML=d.sections.map((s,i)=>'<section class="lesson-section" id="'+s[0]+'"><div class="eyebrow">PART '+String(i+1).padStart(2,'0')+'</div><h2>'+s[1]+'</h2><p>'+s[2]+'</p><div class="lesson-insight">'+s[3]+'</div></section>').join('');
+
+const visualMeta={
+price:['КАК ФОРМИРУЕТСЯ ЦЕНА','Bid и Ask — лучшие заявки на покупку и продажу. Разница между ними называется спред.'],
+candles:['СТРОЕНИЕ СВЕЧИ','Тело показывает Open и Close, тени отмечают High и Low.'],
+timeframes:['РАЗНЫЕ ТАЙМФРЕЙМЫ','Младший период показывает детали, старший — широкий контекст.'],
+volume:['ОБЪЁМ ТОРГОВ','Столбцы показывают активность за каждый период. Объём сам по себе не задаёт направление.'],
+practice:['ПРАКТИКА ЧТЕНИЯ ГРАФИКА','Сравни диапазон последней завершённой свечи с предыдущими.'],
+risk:['РИСК И ПОЗИЦИЯ','Денежный риск ограничивается расстоянием между входом и стопом.'],
+sizing:['РАЗМЕР ПОЗИЦИИ','При одинаковом денежном риске более широкий стоп означает меньший размер позиции.'],
+stop:['УРОВНИ СЦЕНАРИЯ','Entry, Stop Loss и Take Profit выполняют разные функции.'],
+rr:['РИСК / ПОТЕНЦИАЛЬНАЯ ПРИБЫЛЬ','Соотношение 1:2 описывает расстояния, а не вероятность успеха.'],
+discipline:['ЛИМИТЫ И ПАУЗА','Заранее заданные ограничения помогают остановить серию импульсивных действий.'],
+ema:['EMA 20 И EMA 50','Быстрая и медленная средние сглаживают цену с разной скоростью.'],
+rsi:['ШКАЛА RSI','RSI находится в диапазоне от 0 до 100. Уровни 70 и 30 не являются командами.'],
+atr:['ДИАПАЗОН ATR','ATR показывает масштаб колебаний, но не направление.'],
+combine:['ТРИ РАЗНЫХ ПОКАЗАТЕЛЯ','EMA — направление, RSI — импульс, ATR — волатильность.'],
+plan:['ПЛАН ДО СЦЕНАРИЯ','До входа определи условия, отмену идеи и цель.'],
+snapshot:['СНИМОК СИГНАЛА','Исходные уровни сохраняются без изменений. Новые решения записываются отдельно.'],
+review:['РАЗБОР РЕЗУЛЬТАТА','Финансовый итог и качество соблюдения плана оцениваются отдельно.'],
+metrics:['СТАТИСТИКА НА ВЫБОРКЕ','Метрики полезны на серии сопоставимых наблюдений, а не по одной сделке.'],
+routine:['ЦИКЛ ОБУЧЕНИЯ','Подготовка, наблюдение, запись, разбор и улучшение правил.']
+};
+const candleData=[[72,112,54,94],[94,125,78,83],[83,104,61,68],[68,88,43,78],[78,101,57,96],[96,118,71,82],[82,108,66,73],[73,92,42,49],[49,77,34,65],[65,91,52,84],[84,107,69,75],[75,99,48,57],[57,82,39,71],[71,96,55,88]];
+function lessonGraphic(key){
+const meta=visualMeta[key]||['СХЕМА ТЕМЫ','Учебная иллюстрация к этому разделу.'];
+let svg='<svg viewBox="0 0 760 290" role="img" aria-label="'+meta[0]+'" xmlns="http://www.w3.org/2000/svg"><rect width="760" height="290" rx="14" fill="#080807"/>';
+[50,90,130,170,210].forEach(y=>svg+='<line x1="25" y1="'+y+'" x2="735" y2="'+y+'" stroke="#fff" opacity=".09" stroke-dasharray="4 7"/>');
+candleData.forEach((v,i)=>{const x=38+i*48,up=v[3]<v[0],top=Math.min(v[0],v[3]),height=Math.max(7,Math.abs(v[3]-v[0]));svg+='<line x1="'+(x+9)+'" y1="'+v[2]+'" x2="'+(x+9)+'" y2="'+v[1]+'" stroke="#c9a45b" stroke-width="2"/><rect x="'+x+'" y="'+top+'" width="18" height="'+height+'" rx="2" fill="'+(up?'#d8ad58':'#77716a')+'"/>'});
+if(key==='candle'){svg+='<path d="M470 55 L520 35 L570 55 M470 165 L520 190 L570 165" stroke="#f4cf7a" fill="none" stroke-width="2"/><text x="520" y="27" fill="#ffe5a4" text-anchor="middle">HIGH</text><text x="520" y="210" fill="#ffe5a4" text-anchor="middle">LOW</text><text x="65" y="235" fill="#ffe5a4">OPEN</text><text x="570" y="235" fill="#ffe5a4">CLOSE</text>'}
+else if(key==='ema'||key==='combine'){svg+='<polyline points="40,130 90,122 138,126 186,112 234,116 282,105 330,110 378,96 426,100 474,88 522,91 570,78 618,81 666,70" fill="none" stroke="#f4cf7a" stroke-width="4"/><polyline points="40,155 90,151 138,148 186,145 234,141 282,137 330,133 378,128 426,124 474,119 522,114 570,110 618,105 666,100" fill="none" stroke="#aaa49a" stroke-width="4"/><text x="610" y="35" fill="#f4cf7a">EMA 20</text><text x="610" y="58" fill="#aaa49a">EMA 50</text>'}
+else if(key==='rsi'){svg+='<rect x="25" y="54" width="710" height="42" fill="#d8ad58" opacity=".08"/><line x1="25" y1="54" x2="735" y2="54" stroke="#d8ad58" stroke-dasharray="6 6"/><line x1="25" y1="178" x2="735" y2="178" stroke="#d8ad58" stroke-dasharray="6 6"/><polyline points="40,132 90,118 140,144 190,100 240,82 290,96 340,60 390,76 440,115 490,128 540,96 590,150 640,137 690,114" fill="none" stroke="#f4cf7a" stroke-width="4"/><text x="690" y="47" fill="#ffe5a4">70</text><text x="690" y="192" fill="#ffe5a4">30</text>'}
+else if(key==='volume'||key==='atr'){candleData.forEach((v,i)=>{const h=key==='volume'?(i%4+2)*10:(v[1]-v[2])*1.15;svg+='<rect x="'+(38+i*48)+'" y="'+(270-h)+'" width="18" height="'+h+'" fill="#b28a43" opacity=".8"/>'});svg+='<text x="610" y="25" fill="#ffe5a4">'+(key==='atr'?'TRUE RANGE':'VOLUME')+'</text>'}
+else if(['levels','rr','risk','sizing'].includes(key)){svg+='<line x1="25" y1="80" x2="735" y2="80" stroke="#e8c879" stroke-width="2" stroke-dasharray="8 5"/><text x="610" y="70" fill="#ffe5a4">TAKE PROFIT</text><line x1="25" y1="135" x2="735" y2="135" stroke="#eee0bf" stroke-width="2"/><text x="610" y="125" fill="#fff0d0">ENTRY</text><line x1="25" y1="195" x2="735" y2="195" stroke="#b88b4a" stroke-width="2" stroke-dasharray="8 5"/><text x="610" y="215" fill="#e0b766">STOP LOSS</text>'}
+else if(key==='spread'){svg+='<rect x="260" y="80" width="120" height="75" rx="8" fill="#d8ad58" opacity=".12" stroke="#d8ad58"/><text x="280" y="105" fill="#ffe5a4">BID</text><text x="280" y="135" fill="#ffe5a4">SPREAD</text><rect x="400" y="80" width="120" height="75" rx="8" fill="#d8ad58" opacity=".12" stroke="#d8ad58"/><text x="420" y="105" fill="#ffe5a4">ASK</text>'}
+else{svg+='<polyline points="40,155 90,138 140,149 190,116 240,127 290,102 340,115 390,87 440,102 490,75 540,91 590,62 640,82 690,50" fill="none" stroke="#e0b45e" stroke-width="3"/><circle cx="390" cy="87" r="7" fill="#ffe6a4"/>'}
+svg+='<text x="26" y="280" fill="#9e9584" font-size="11">ВРЕМЯ →</text></svg>';
+return '<div class="lesson-visual"><div class="lesson-visual-head"><span class="eyebrow">'+meta[0]+'</span><span class="lesson-visual-tag">УЧЕБНАЯ СХЕМА</span></div>'+svg+'<p>'+meta[1]+'</p></div>';
+}
+$('#lessonContent').innerHTML=d.sections.map((s,i)=>'<section class="lesson-section" id="'+s[0]+'"><div class="eyebrow">PART '+String(i+1).padStart(2,'0')+'</div><h2>'+s[1]+'</h2><p>'+s[2]+'</p><div class="lesson-insight">'+s[3]+'</div>'+lessonGraphic(s[0])+'</section>').join('');
 $('#lessonToc').innerHTML=d.sections.map((s,i)=>'<a href="#'+s[0]+'">'+String(i+1).padStart(2,'0')+'. '+s[1]+'</a>').join('');
 $('#progressBar').style.width=(+id/4*100)+'%';$('#lessonProgressText').textContent=(JSON.parse(localStorage.getItem('club91_academy_done')||'[]').length)+' из 4 уроков';
 $('#quizQuestion').textContent=d.quiz[0];$('#quizAnswers').innerHTML=d.quiz[1].map((x,i)=>'<button class="btn ghost" data-answer="'+i+'">'+x+'</button>').join('');
