@@ -138,7 +138,7 @@ function drawChart(id){
 const el=$('#'+id);if(!el||!state.candles.length||!window.LightweightCharts)return;
 try{
 if(state.charts[id]){const old=state.charts[id];if(old._club91ResizeObserver)old._club91ResizeObserver.disconnect();old.remove();delete state.charts[id];delete state.chartSeries[id];if(id==='terminalChart')state.positionPriceLines=[];}
-const height=Math.max(280,Math.round(el.getBoundingClientRect().height||470));
+const height=Math.max(id==='wallChart'?100:280,Math.round(el.getBoundingClientRect().height||(id==='wallChart'?110:470)));
 const chart=LightweightCharts.createChart(el,{width:Math.max(300,Math.round(el.getBoundingClientRect().width)),height,layout:{background:{type:'solid',color:'#11110f'},textColor:'#b9ad96',fontFamily:'DM Sans'},grid:{vertLines:{color:'#252219'},horzLines:{color:'#252219'}},rightPriceScale:{borderColor:'#55452b'},timeScale:{borderColor:'#55452b',timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});
 const series=chart.addCandlestickSeries({upColor:'#d8ad58',downColor:'#756e64',borderUpColor:'#f0d18a',borderDownColor:'#aaa49a',wickUpColor:'#d8ad58',wickDownColor:'#aaa49a',priceLineColor:'#d8ad58'});
 series.setData(state.candles.map(x=>({time:x.time,open:x.open,high:x.high,low:x.low,close:x.close})));
