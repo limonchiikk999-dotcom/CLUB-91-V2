@@ -176,3 +176,62 @@ html:has(.welcome-exact),body:has(.welcome-exact){min-height:100%;background:#05
 @media(prefers-reduced-motion:reduce){
  .welcome-exact:before,.welcome-exact:after,.welcome-exact .welcome-image-button img{animation:none!important}
 }
+
+
+/* CLUB 91 royal kinetic welcome */
+.welcome-royal{background:radial-gradient(ellipse at 50% 48%,#503712 0%,#211707 28%,#0b0a07 68%,#050504 100%);isolation:isolate}
+.welcome-royal:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0 17%,#e0ad4a0b 40%,transparent 70%),linear-gradient(115deg,transparent 15%,#d6a64a0a 50%,transparent 82%);animation:royalGlow 7s ease-in-out infinite alternate}
+.royal-rings{position:absolute;width:min(78vw,78vh,720px);height:min(78vw,78vh,720px);min-width:290px;min-height:290px;left:50%;top:47%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;filter:drop-shadow(0 0 18px #b77c21a0)}
+.royal-rings:before,.royal-rings:after{content:"";position:absolute;inset:8%;border:1px solid #d5a64d55;border-radius:50%;box-shadow:0 0 22px #d69d3655,inset 0 0 22px #9a681e22}
+.royal-rings:after{inset:19%;border-color:#765019aa;box-shadow:0 0 28px #d59d3b44;transform:rotateX(68deg);animation:ringOrbit 14s linear infinite reverse}
+.royal-rings .ring{position:absolute;left:50%;top:50%;width:var(--size);height:var(--size);margin:calc(var(--size)/-2);border:1px solid var(--ring-color);border-radius:50%;box-shadow:0 0 7px var(--ring-glow),inset 0 0 7px #c58a2a22;transform:rotateX(var(--tilt)) rotateZ(var(--angle));animation:ringOrbit var(--speed) linear infinite;opacity:var(--opacity)}
+.royal-rings .ring:nth-child(3n){border-style:dashed}
+.royal-rings .ring:nth-child(4n){border-width:2px;border-left-color:transparent;border-right-color:transparent}
+.royal-rings .ring:nth-child(5n){filter:drop-shadow(0 0 9px #f4c45c)}
+.royal-rings .r1{--size:98%;--angle:0deg;--tilt:68deg;--speed:32s;--ring-color:#d7aa50aa;--ring-glow:#e8b94f;--opacity:.7}
+.royal-rings .r2{--size:94%;--angle:25deg;--tilt:68deg;--speed:27s;--ring-color:#8b5b19;--ring-glow:#9c671e;--opacity:.8}
+.royal-rings .r3{--size:88%;--angle:60deg;--tilt:55deg;--speed:23s;--ring-color:#f0c66b88;--ring-glow:#e9b64e;--opacity:.8}
+.royal-rings .r4{--size:82%;--angle:100deg;--tilt:72deg;--speed:35s;--ring-color:#795019;--ring-glow:#b17b2c;--opacity:.8}
+.royal-rings .r5{--size:76%;--angle:145deg;--tilt:48deg;--speed:21s;--ring-color:#d8aa4d;--ring-glow:#f4c45c;--opacity:.7}
+.royal-rings .r6{--size:70%;--angle:15deg;--tilt:75deg;--speed:29s;--ring-color:#98671f;--ring-glow:#a97829;--opacity:.8}
+.royal-rings .r7{--size:64%;--angle:80deg;--tilt:58deg;--speed:19s;--ring-color:#f3cb76;--ring-glow:#f4c45c;--opacity:.65}
+.royal-rings .r8{--size:58%;--angle:130deg;--tilt:70deg;--speed:25s;--ring-color:#76501c;--ring-glow:#bd872e;--opacity:.9}
+.royal-rings .r9{--size:52%;--angle:40deg;--tilt:48deg;--speed:17s;--ring-color:#d4a348;--ring-glow:#eab64d;--opacity:.8}
+.royal-rings .r10{--size:46%;--angle:110deg;--tilt:72deg;--speed:22s;--ring-color:#8a5d20;--ring-glow:#b47c2b;--opacity:.8}
+.royal-rings .r11{--size:40%;--angle:160deg;--tilt:56deg;--speed:16s;--ring-color:#f0c66b;--ring-glow:#f5d17b;--opacity:.7}
+.royal-rings .r12{--size:34%;--angle:20deg;--tilt:75deg;--speed:20s;--ring-color:#79521e;--ring-glow:#a97829;--opacity:.9}
+.royal-rings .r13{--size:28%;--angle:95deg;--tilt:58deg;--speed:14s;--ring-color:#d5a64d;--ring-glow:#f4c45c;--opacity:.8}
+.royal-rings .r14{--size:22%;--angle:135deg;--tilt:68deg;--speed:18s;--ring-color:#80551d;--ring-glow:#b17b2c;--opacity:.9}
+.royal-rings .r15{--size:112%;--angle:45deg;--tilt:82deg;--speed:42s;--ring-color:#79501988;--ring-glow:#9d6b24;--opacity:.55}
+.royal-rings .r16{--size:106%;--angle:135deg;--tilt:35deg;--speed:38s;--ring-color:#d2a44c77;--ring-glow:#d7aa50;--opacity:.55}
+.royal-rings .r17{--size:90%;--angle:20deg;--tilt:30deg;--speed:31s;--ring-color:#6f4a19;--ring-glow:#9e6d25;--opacity:.5}
+.royal-rings .r18{--size:80%;--angle:115deg;--tilt:85deg;--speed:26s;--ring-color:#efc56b88;--ring-glow:#f4c45c;--opacity:.55}
+.royal-rings .r19{--size:72%;--angle:75deg;--tilt:32deg;--speed:24s;--ring-color:#98651e;--ring-glow:#bb842d;--opacity:.65}
+.royal-rings .r20{--size:62%;--angle:155deg;--tilt:84deg;--speed:20s;--ring-color:#d6a84d;--ring-glow:#f4c45c;--opacity:.55}
+.royal-rings .r21{--size:54%;--angle:10deg;--tilt:26deg;--speed:18s;--ring-color:#704b1b;--ring-glow:#9e6d25;--opacity:.7}
+.royal-rings .r22{--size:44%;--angle:65deg;--tilt:84deg;--speed:15s;--ring-color:#e4b75d;--ring-glow:#f4c45c;--opacity:.65}
+.royal-rings .r23{--size:36%;--angle:145deg;--tilt:34deg;--speed:13s;--ring-color:#8c5e1f;--ring-glow:#bd872e;--opacity:.75}
+.royal-rings .r24{--size:30%;--angle:35deg;--tilt:82deg;--speed:12s;--ring-color:#d6a84d;--ring-glow:#f4c45c;--opacity:.65}
+.royal-rings .r25{--size:18%;--angle:80deg;--tilt:60deg;--speed:11s;--ring-color:#f2cb72;--ring-glow:#f4c45c;--opacity:.8}
+.royal-rings .r26{--size:14%;--angle:130deg;--tilt:40deg;--speed:10s;--ring-color:#80551d;--ring-glow:#b17b2c;--opacity:.8}
+.royal-rings .r27{--size:120%;--angle:170deg;--tilt:65deg;--speed:48s;--ring-color:#a9792b66;--ring-glow:#a9792b;--opacity:.45}
+.royal-rings .r28{--size:68%;--angle:25deg;--tilt:88deg;--speed:28s;--ring-color:#e4b75d66;--ring-glow:#f4c45c;--opacity:.5}
+.ring-core{position:absolute;inset:36%;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,#38260d 0%,#120e07 72%);border:1px solid #d8aa4d88;box-shadow:0 0 40px #d59d3b66,inset 0 0 24px #d59d3b22;color:#eac16c}
+.ring-core span{font-size:clamp(20px,4vw,36px);line-height:1;text-shadow:0 0 15px #f3c76c}
+.ring-core b{font:900 clamp(32px,6vw,58px)/1 Manrope;text-shadow:0 0 25px #e8b94f}
+.ring-core small{font-size:7px;letter-spacing:2px;color:#b58a43;margin-top:5px}
+.welcome-royal .welcome-center{z-index:3;max-width:560px;background:radial-gradient(ellipse,#080704d9 0%,#080704a8 52%,transparent 76%);padding:24px 24px 28px}
+.welcome-royal .welcome-wordmark{font-size:clamp(18px,3vw,25px);letter-spacing:7px;color:#f1dfb8;text-shadow:0 0 20px #d5a64d66}
+.welcome-royal .welcome-center h1{min-height:1.05em;font-size:clamp(32px,7vw,58px);letter-spacing:1px;color:#f8edda;text-shadow:0 0 28px #d6a64d66}
+.welcome-royal .welcome-center h1:after{content:"";display:inline-block;width:2px;height:.8em;margin-left:7px;background:#f0c66b;box-shadow:0 0 12px #f0c66b;animation:typeCaret .8s steps(2) infinite;vertical-align:-.05em}
+.welcome-royal .welcome-center p{font-size:9px;letter-spacing:3px;color:#c39a51;text-shadow:0 0 12px #b77c21;margin-bottom:22px}
+.welcome-royal .welcome-enter{min-width:220px;min-height:52px;position:relative;z-index:4;box-shadow:0 0 22px #d6a64d55,0 0 55px #9c671e33; -webkit-tap-highlight-color:transparent}
+.welcome-royal .welcome-enter:active{transform:scale(.98);filter:brightness(1.08)}
+.welcome-royal .welcome-kicker{color:#aa8748}
+.welcome-royal .welcome-center>small{color:#8e754a}
+.welcome-royal .welcome-foot{z-index:3;color:#826a42}
+@keyframes ringOrbit{from{transform:rotateX(var(--tilt)) rotateZ(var(--angle))}to{transform:rotateX(var(--tilt)) rotateZ(calc(var(--angle) + 360deg))}}
+@keyframes royalGlow{from{opacity:.45;filter:blur(0)}to{opacity:1;filter:blur(3px)}}
+@keyframes typeCaret{50%{opacity:0}}
+@media(max-width:600px){.royal-rings{width:94vw;height:94vw;top:43%}.welcome-royal .welcome-center{padding:18px 12px}.welcome-royal .welcome-center h1{font-size:clamp(29px,8vw,42px)}.welcome-royal .welcome-foot{left:12px;right:12px;bottom:14px;font-size:6px;letter-spacing:1px}}
+@media(prefers-reduced-motion:reduce){.royal-rings .ring,.royal-rings:after,.welcome-royal:before{animation:none}}
