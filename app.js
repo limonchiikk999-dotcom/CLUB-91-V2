@@ -103,6 +103,44 @@ function updateSessions(){const now=new Date();const time=zone=>new Intl.DateTim
 async function refresh(){await loadMarket();await loadAnalysis();paintBalance();renderPositions('#terminalPositions');renderOverviewPositions()}
 $('#terminalSymbol')?.addEventListener('change',()=>loadAnalysis());$('#terminalInterval')?.addEventListener('change',()=>loadAnalysis());$('#overviewSymbol')?.addEventListener('change',()=>{const s=$('#overviewSymbol').value;if($('#terminalSymbol'))$('#terminalSymbol').value=s;loadAnalysis()});$('#overviewInterval')?.addEventListener('change',()=>{const i=$('#overviewInterval').value;if($('#terminalInterval'))$('#terminalInterval').value=i;loadAnalysis()});
 window.addEventListener('resize',()=>Object.values(state.charts).forEach(c=>{try{c.applyOptions({width:c.chartElement?.clientWidth})}catch{}}));
-paintBalance();renderPositions('#terminalPositions');renderOverviewPositions();renderJournal();renderPerformance();updateSessions();setInterval(updateSessions,30000);
+function initRoyalSelects(){
+ const native=$('select');
+ const refreshLabels=()=>{
+  native.forEach(sel=>{
+   const wrap=sel.closest('.royal-select');
+   const label=wrap?.querySelector('.royal-select-value');
+   if(label){const opt=sel.options[sel.selectedIndex];label.textContent=opt?.textContent?.trim()||sel.value}
+   wrap?.querySelectorAll('.royal-select-option').forEach(btn=>btn.setAttribute('aria-selected',String(btn.dataset.value===sel.value)));
+  });
+ };
+ native.forEach((sel,index)=>{
+  if(sel.dataset.royalReady)return;
+  sel.dataset.royalReady='1';
+  const wrap=document.createElement('div');wrap.className='royal-select';wrap.dataset.selectId=sel.id||('royal-'+index);
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='royal-select-trigger';trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
+  const value=document.createElement('span');value.className='royal-select-value';const arrow=document.createElement('span');arrow.className='royal-select-arrow';arrow.textContent='⌄';trigger.append(value,arrow);
+  const menu=document.createElement('div');menu.className='royal-select-menu';menu.setAttribute('role','listbox');menu.hidden=true;
+  [...sel.options].forEach(opt=>{
+   const item=document.createElement('button');item.type='button';item.className='royal-select-option';item.textContent=opt.textContent.trim();item.dataset.value=opt.value;item.setAttribute('role','option');
+   item.addEventListener('click',()=>{
+    if(sel.value!==opt.value){sel.value=opt.value;sel.dispatchEvent(new Event('change',{bubbles:true}))}
+    closeAll();refreshLabels();
+   });
+   menu.append(item);
+  });
+  trigger.addEventListener('click',()=>{
+   const opening=menu.hidden;closeAll();
+   if(opening){menu.hidden=false;trigger.setAttribute('aria-expanded','true');wrap.classList.add('is-open')}
+  });
+  trigger.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='Enter'||e.key===' '){e.preventDefault();trigger.click();menu.querySelector('.royal-select-option[aria-selected="true"]')?.focus()}});
+  sel.addEventListener('change',()=>{refreshLabels();});
+  wrap.append(trigger,menu);sel.parentNode.insertBefore(wrap,sel);wrap.append(sel);sel.classList.add('royal-native-select');
+ });
+ function closeAll(){$('.royal-select').forEach(w=>{w.classList.remove('is-open');const m=w.querySelector('.royal-select-menu'),t=w.querySelector('.royal-select-trigger');if(m)m.hidden=true;if(t)t.setAttribute('aria-expanded','false')})}
+ document.addEventListener('click',e=>{if(!e.target.closest('.royal-select'))closeAll()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+ refreshLabels();
+}
+initRoyalSelects();paintBalance();renderPositions('#terminalPositions');renderOverviewPositions();renderJournal();renderPerformance();updateSessions();setInterval(updateSessions,30000);
 refresh();startLiveFeed();setInterval(loadMarket,20000);setInterval(()=>{if(state.symbol)loadAnalysis()},60000);
 })()
