@@ -24,17 +24,21 @@ function rsi(values,period=14){if(values.length<=period)return 50;let gain=0,los
 function compute(c,fast=20,slow=50,threshold=55){const close=c.map(x=>x.close),eFast=ema(close,fast),eSlow=ema(close,slow),rv=rsi(close),last=close.at(-1),atr=c.slice(-14).reduce((s,x)=>s+x.high-x.low,0)/Math.min(14,c.length);const trend=eFast.at(-1)>eSlow.at(-1)?1:-1,momentum=rv>threshold?1:rv<(100-threshold)?-1:0;let score=Math.max(0,Math.min(100,Math.round(50+trend*20+momentum*12)));const decision=score>=68?'LONG':score<=32?'SHORT':'WAIT';const distance=Math.max(atr*1.5,last*.003);return{last,e20:eFast.at(-1),e50:eSlow.at(-1),rsi:rv,atr,score,decision,entry:last,stop:decision==='SHORT'?last+distance:last-distance,take:decision==='SHORT'?last-distance*2:last+distance*2,trend,momentum}}
 const intervalMap={'15m':'15m','1h':'1H','4h':'4H','1d':'1D'};
 async function fetchJSON(url,timeout=6500){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);try{const res=await fetch(url,{cache:'no-store',signal:controller.signal});if(!res.ok)throw Error('HTTP '+res.status);return await res.json()}finally{clearTimeout(timer)}}
-async function getCandles(symbol,interval){const requests=[
-{name:'Binance',url:'https://api.binance.com/api/v3/klines?symbol='+symbol+'&interval='+interval+'&limit=180',parse:j=>Array.isArray(j)?j:[]},
-{name:'Binance',url:'https://api1.binance.com/api/v3/klines?symbol='+symbol+'&interval='+interval+'&limit=180',parse:j=>Array.isArray(j)?j:[]},
-{name:'OKX',url:'https://www.okx.com/api/v5/market/candles?instId='+symbol.replace('USDT','-USDT')+'&bar='+(intervalMap[interval]||'15m')+'&limit=180',parse:j=>j.code==='0'&&Array.isArray(j.data)?j.data.slice().reverse():[]},
-{name:'Bybit',url:'https://api.bybit.com/v5/market/kline?category=spot&symbol='+symbol+'&interval='+({'15m':'15','1h':'60','4h':'240','1d':'D'}[interval]||'15')+'&limit=180',parse:j=>j.retCode===0&&j.result?.list?j.result.list.slice().reverse():[]}
-];let errors=[];for(const req of requests){try{const raw=await fetchJSON(req.url),rows=req.parse(raw),candles=rows.map(x=>({time:Math.floor(Number(x[0])/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]})).filter(x=>Number.isFinite(x.time)&&x.close>0&&x.high>0&&x.low>0);if(candles.length>30){state.source=req.name;return candles}}catch(e){errors.push(req.name+': '+e.message)}}throw Error('Нет свечей от доступных источников. '+errors.join(' · '))}
-async function getTicker(symbol){const reqs=[
-{name:'Binance',url:'https://api.binance.com/api/v3/ticker/price?symbol='+symbol,read:j=>j.price},
-{name:'OKX',url:'https://www.okx.com/api/v5/market/ticker?instId='+symbol.replace('USDT','-USDT'),read:j=>j.data?.[0]?.last},
-{name:'Bybit',url:'https://api.bybit.com/v5/market/tickers?category=spot&symbol='+symbol,read:j=>j.result?.list?.[0]?.lastPrice}
-];for(const req of reqs){try{const j=await fetchJSON(req.url,4500),v=Number(req.read(j));if(v>0&&Number.isFinite(v))return{value:v,source:req.name}}catch{}}return null}
+async function getCandles(symbol,interval){
+ const url='https://api.bybit.com/v5/market/kline?category=spot&symbol='+encodeURIComponent(symbol)+'&interval='+({'15m':'15','1h':'60','4h':'240','1d':'D'}[interval]||'15')+'&limit=180';
+ const j=await fetchJSON(url,8000);
+ if(j.retCode!==0||!Array.isArray(j.result?.list))throw Error('Bybit не вернул свечи: '+(j.retMsg||'пустой ответ'));
+ const candles=j.result.list.slice().reverse().map(x=>({time:Math.floor(Number(x[0])/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]})).filter(x=>Number.isFinite(x.time)&&x.close>0&&x.high>0&&x.low>0);
+ if(candles.length<30)throw Error('Bybit вернул недостаточно свечей');
+ state.source='Bybit Spot';
+ return candles;
+}
+async function getTicker(symbol){
+ const j=await fetchJSON('https://api.bybit.com/v5/market/tickers?category=spot&symbol='+encodeURIComponent(symbol),6000);
+ const item=j.retCode===0?j.result?.list?.[0]:null,v=Number(item?.lastPrice);
+ if(!(v>0))return null;
+ return{value:v,source:'Bybit Spot',change:Number(item.price24hPcnt)*100};
+}
 function makeChart(id){const host=$('#'+id);if(!host||!window.LightweightCharts)return null;if(state.charts[id])return state.charts[id];try{const chart=LightweightCharts.createChart(host,{width:host.clientWidth||600,height:host.clientHeight||280,layout:{background:{color:'#10110e'},textColor:'#918b7d',fontFamily:'DM Sans'},grid:{vertLines:{color:'#211f18'},horzLines:{color:'#211f18'}},rightPriceScale:{borderColor:'#393222'},timeScale:{borderColor:'#393222',timeVisible:true,secondsVisible:false},crosshair:{vertLine:{color:'#8d7447',labelBackgroundColor:'#6f552c'},horzLine:{color:'#8d7447',labelBackgroundColor:'#6f552c'}}});const series=chart.addCandlestickSeries({upColor:'#77c99a',downColor:'#e27b75',borderUpColor:'#77c99a',borderDownColor:'#e27b75',wickUpColor:'#77c99a',wickDownColor:'#e27b75'});state.charts[id]=chart;state.series[id]=series;new ResizeObserver(()=>{if(host.clientWidth>0)chart.applyOptions({width:host.clientWidth,height:host.clientHeight||280})}).observe(host);return chart}catch(e){host.textContent='График недоступен в этом браузере.';return null}}
 function drawChart(id){const chart=makeChart(id),series=state.series[id];if(!chart||!series||!state.candles.length)return;try{series.setData(state.candles.map(c=>({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close})));(state.priceLines[id]||[]).forEach(line=>{try{series.removePriceLine(line)}catch{}});state.priceLines[id]=[];const activePosition=id==='terminalChart'?state.positions.find(p=>p.status==='OPEN'&&p.symbol===state.symbol):null;if(activePosition){[['ENTRY',activePosition.entry,'#d8b46b'],['STOP',activePosition.stop,'#e27b75'],['TARGET',activePosition.take,'#77c99a']].forEach(([title,value,color])=>state.priceLines[id].push(series.createPriceLine({price:value,color,lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dashed,axisLabelVisible:true,title}))) }chart.timeScale().fitContent()}catch(e){console.warn('chart update',e)}}
 function paintMarketCards(){const host=$('#marketCards');if(!host)return;const symbols=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT'];host.innerHTML=symbols.map(s=>{const p=state.prices[s],name=s.replace('USDT',''),change=state.marketChanges?.[s];return '<article class="market-card"><div class="market-card-top"><span class="market-symbol">'+name+' / USDT</span><span>SPOT</span></div><div class="market-price">'+(p?'$'+price(p):'--')+'</div><div class="market-change '+(change==null?'':change>=0?'positive':'negative')+'">'+(change==null?'Изменение не загружено':(change>=0?'+':'')+fmt(change,2)+'% / 24H')+'</div><small>'+(state.priceSources?.[s]||'Источник не подтверждён')+'</small></article>'}).join('')}
@@ -43,14 +47,19 @@ function intervalSeconds(value){return ({'15m':900,'1h':3600,'4h':14400,'1d':864
 function updateLiveTick(symbol,priceValue,eventTime){
  if(!(priceValue>0))return;
  state.prices[symbol]=priceValue;
- state.priceSources=state.priceSources||{};state.priceSources[symbol]='Binance WebSocket · live';
+ state.priceSources=state.priceSources||{};
+ state.priceSources[symbol]='Bybit WebSocket · live';
  if(symbol===state.symbol&&state.candles.length){
   const seconds=intervalSeconds(state.interval),bucket=Math.floor(eventTime/1000/seconds)*seconds,last=state.candles[state.candles.length-1];
   if(bucket>last.time){state.candles.push({time:bucket,open:priceValue,high:priceValue,low:priceValue,close:priceValue,volume:0});if(state.candles.length>240)state.candles.shift()}
   else if(bucket===last.time){last.high=Math.max(last.high,priceValue);last.low=Math.min(last.low,priceValue);last.close=priceValue}
   const candle=state.candles[state.candles.length-1];
   ['terminalChart','overviewChart'].forEach(id=>{const series=state.series[id];if(series){try{series.update({time:candle.time,open:candle.open,high:candle.high,low:candle.low,close:candle.close})}catch{}}});
-  text('#terminalPrice','const symbols=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT'];const results=await Promise.all(symbols.map(async s=>{try{const j=await fetchJSON('https://api.binance.com/api/v3/ticker/24hr?symbol='+s,5000);const v=Number(j.lastPrice);if(v>0){state.prices[s]=v;state.marketChanges=state.marketChanges||{};state.marketChanges[s]=Number(j.priceChangePercent);state.priceSources=state.priceSources||{};state.priceSources[s]='Binance public spot';return}}catch{}const t=await getTicker(s);if(t){state.prices[s]=t.value;state.priceSources=state.priceSources||{};state.priceSources[s]=t.source+' public spot'}}));paintMarketCards();text('#marketSource',results.some(Boolean)?'PUBLIC EXCHANGE DATA':'DATA UNAVAILABLE');text('#lastUpdated','Обновлено: '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));for(const p of state.positions.slice())if(state.prices[p.symbol])checkPosition(p,state.prices[p.symbol]);paintBalance()}
+  text('#terminalPrice','$'+price(priceValue));
+ }
+ for(const p of state.positions.slice())if(p.symbol===symbol)checkPosition(p,priceValue);
+ const now=Date.now();if(now-lastLiveUi>900){lastLiveUi=now;paintMarketCards();text('#lastUpdated','BYBIT LIVE · '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));paintBalance()}
+}
 async function loadAnalysis(){const symbol=$('#terminalSymbol')?.value||$('#overviewSymbol')?.value||state.symbol,interval=$('#terminalInterval')?.value||$('#overviewInterval')?.value||state.interval;state.symbol=symbol;state.interval=interval;text('#terminalChartStatus','Загрузка свечей…');text('#chartStatus','Загрузка свечей…');try{const candles=await getCandles(symbol,interval);state.candles=candles;state.analysis=compute(candles);state.prices[symbol]=state.analysis.last;paintAnalysis();drawChart('overviewChart');drawChart('terminalChart');text('#terminalChartStatus','ДАННЫЕ ПОЛУЧЕНЫ');text('#chartStatus','Источник: '+state.source+' · '+candles.length+' свечей');text('#terminalSource','Источник: '+state.source);text('#terminalChartTitle',symbol.replace('USDT',' / USDT'));text('#terminalPrice','$'+price(state.analysis.last));prepareTrade();recordSignal()}catch(e){text('#terminalChartStatus','НЕТ ДАННЫХ');text('#chartStatus',e.message);text('#terminalSource',e.message);text('#signalHint','Нет подтверждённых данных. Сигнал не формируется.');text('#signalDecision','НЕДОСТУПНО');text('#coreHint',e.message);text('#coreDecision','WAIT');toast('Рынок временно недоступен. Повторим подключение позже.')} }
 function paintAnalysis(){const a=state.analysis;if(!a)return;const decision=a.decision;const score=a.score;['#signalRing','#coreRing'].forEach(id=>$(id)?.style.setProperty('--score',score+'%'));text('#signalScore',score);text('#signalDecision',decision);text('#signalHint',decision==='WAIT'?'Правила не дают согласованного направления.':decision==='LONG'?'Бычьи условия совпали по текущим правилам.':'Медвежьи условия совпали по текущим правилам.');text('#factorEma',a.trend>0?'BULLISH':'BEARISH');text('#factorRsi',a.rsi.toFixed(1));text('#factorAtr',price(a.atr));text('#coreScore',score);text('#coreDecision',decision);text('#coreHint','Score = совпадение EMA и momentum, не вероятность прибыли.');text('#coreSymbol',state.symbol.replace('USDT',' / USDT'));text('#coreTrend',a.trend>0?'EMA 20 ABOVE 50':'EMA 20 BELOW 50');text('#coreRsi',a.rsi.toFixed(1));text('#coreAtr',price(a.atr));text('#coreMomentum',a.momentum>0?'POSITIVE':a.momentum<0?'NEGATIVE':'NEUTRAL');text('#coreSource',state.source);text('#coreEntry',price(a.entry));text('#coreStop',price(a.stop));text('#coreTake',price(a.take));text('#intelRegime',a.trend>0?'UPTREND':'DOWNTREND');text('#intelAtr',price(a.atr));text('#intelRsi',a.rsi.toFixed(1));text('#intelRsiLabel',a.rsi>70?'Высокий импульс':a.rsi<30?'Низкий импульс':'Средний диапазон');text('#intelProvider',state.source);text('#intelEma20',price(a.e20));text('#intelEma50',price(a.e50));paintLabStatus();prepareTrade()}
 const scanSteps=[{at:8,label:'CONNECTING MARKET DATA',copy:'Подключаем подтверждённые публичные данные.'},{at:29,label:'MAPPING EMA STRUCTURE',copy:'Проверяем положение EMA 20 и EMA 50.'},{at:52,label:'READING RSI MOMENTUM',copy:'Оцениваем силу и направление импульса.'},{at:74,label:'MEASURING VOLATILITY',copy:'Рассчитываем ATR и диапазон движения.'},{at:91,label:'CROSS-CHECKING SIGNAL',copy:'Сопоставляем правила и проверяем согласованность.'}];
@@ -86,17 +95,53 @@ refresh();startLiveFeed();setInterval(loadMarket,20000);setInterval(()=>{if(stat
 }
 function startLiveFeed(){
  if(liveSocket&&(liveSocket.readyState===WebSocket.OPEN||liveSocket.readyState===WebSocket.CONNECTING))return;
- clearTimeout(liveRetryTimer);
- const streams=['btcusdt','ethusdt','solusdt','bnbusdt'].map(x=>x+'@trade').join('/');
+ clearTimeout(liveRetryTimer);clearInterval(liveHeartbeatTimer);
  try{
-  liveSocket=new WebSocket('wss://stream.binance.com:9443/stream?streams='+streams);
-  liveSocket.onopen=()=>{text('#marketSource','LIVE MARKET DATA · BINANCE')};
-  liveSocket.onmessage=event=>{try{const packet=JSON.parse(event.data),trade=packet.data;if(!trade||!trade.s||!trade.p)return;updateLiveTick(trade.s,Number(trade.p),Number(trade.T)||Date.now())}catch{}};
+  liveSocket=new WebSocket('wss://stream.bybit.com/v5/public/spot');
+  liveSocket.onopen=()=>{
+   text('#marketSource','LIVE MARKET DATA · BYBIT SPOT');
+   liveSocket.send(JSON.stringify({op:'subscribe',args:['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT'].map(s=>'publicTrade.'+s)}));
+   liveHeartbeatTimer=setInterval(()=>{if(liveSocket?.readyState===WebSocket.OPEN)liveSocket.send(JSON.stringify({op:'ping'}))},20000);
+  };
+  liveSocket.onmessage=event=>{
+   try{
+    const packet=JSON.parse(event.data);
+    if(packet.topic?.startsWith('publicTrade.')&&Array.isArray(packet.data)){
+     for(const trade of packet.data)updateLiveTick(trade.s,Number(trade.p),Number(trade.T)||Date.now());
+    }
+   }catch{}
+  };
   liveSocket.onerror=()=>{try{liveSocket.close()}catch{}};
-  liveSocket.onclose=()=>{text('#marketSource','LIVE FEED RECONNECTING');liveRetryTimer=setTimeout(startLiveFeed,2500)};
- }catch{liveRetryTimer=setTimeout(startLiveFeed,4000)}
+  liveSocket.onclose=()=>{
+   clearInterval(liveHeartbeatTimer);
+   text('#marketSource','BYBIT FEED RECONNECTING');
+   liveRetryTimer=setTimeout(startLiveFeed,2500);
+  };
+ }catch{clearInterval(liveHeartbeatTimer);liveRetryTimer=setTimeout(startLiveFeed,4000)}
 }
-async function loadMarket(){const symbols=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT'];const results=await Promise.all(symbols.map(async s=>{try{const j=await fetchJSON('https://api.binance.com/api/v3/ticker/24hr?symbol='+s,5000);const v=Number(j.lastPrice);if(v>0){state.prices[s]=v;state.marketChanges=state.marketChanges||{};state.marketChanges[s]=Number(j.priceChangePercent);state.priceSources=state.priceSources||{};state.priceSources[s]='Binance public spot';return}}catch{}const t=await getTicker(s);if(t){state.prices[s]=t.value;state.priceSources=state.priceSources||{};state.priceSources[s]=t.source+' public spot'}}));paintMarketCards();text('#marketSource',results.some(Boolean)?'PUBLIC EXCHANGE DATA':'DATA UNAVAILABLE');text('#lastUpdated','Обновлено: '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));for(const p of state.positions.slice())if(state.prices[p.symbol])checkPosition(p,state.prices[p.symbol]);paintBalance()}
+let liveHeartbeatTimer=null;
+async function loadMarket(){
+ const symbols=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT'];
+ const results=await Promise.all(symbols.map(async s=>{
+  try{
+   const t=await getTicker(s);
+   if(t){
+    state.prices[s]=t.value;
+    state.marketChanges=state.marketChanges||{};
+    state.marketChanges[s]=t.change;
+    state.priceSources=state.priceSources||{};
+    state.priceSources[s]='Bybit Spot';
+    return true;
+   }
+  }catch{}
+  return false;
+ }));
+ paintMarketCards();
+ text('#marketSource',results.some(Boolean)?'BYBIT SPOT · PUBLIC DATA':'BYBIT DATA UNAVAILABLE');
+ text('#lastUpdated','Обновлено: '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+ for(const p of state.positions.slice())if(state.prices[p.symbol])checkPosition(p,state.prices[p.symbol]);
+ paintBalance();
+}
 async function loadAnalysis(){const symbol=$('#terminalSymbol')?.value||$('#overviewSymbol')?.value||state.symbol,interval=$('#terminalInterval')?.value||$('#overviewInterval')?.value||state.interval;state.symbol=symbol;state.interval=interval;text('#terminalChartStatus','Загрузка свечей…');text('#chartStatus','Загрузка свечей…');try{const candles=await getCandles(symbol,interval);state.candles=candles;state.analysis=compute(candles);state.prices[symbol]=state.analysis.last;paintAnalysis();drawChart('overviewChart');drawChart('terminalChart');text('#terminalChartStatus','ДАННЫЕ ПОЛУЧЕНЫ');text('#chartStatus','Источник: '+state.source+' · '+candles.length+' свечей');text('#terminalSource','Источник: '+state.source);text('#terminalChartTitle',symbol.replace('USDT',' / USDT'));text('#terminalPrice','$'+price(state.analysis.last));prepareTrade();recordSignal()}catch(e){text('#terminalChartStatus','НЕТ ДАННЫХ');text('#chartStatus',e.message);text('#terminalSource',e.message);text('#signalHint','Нет подтверждённых данных. Сигнал не формируется.');text('#signalDecision','НЕДОСТУПНО');text('#coreHint',e.message);text('#coreDecision','WAIT');toast('Рынок временно недоступен. Повторим подключение позже.')} }
 function paintAnalysis(){const a=state.analysis;if(!a)return;const decision=a.decision;const score=a.score;['#signalRing','#coreRing'].forEach(id=>$(id)?.style.setProperty('--score',score+'%'));text('#signalScore',score);text('#signalDecision',decision);text('#signalHint',decision==='WAIT'?'Правила не дают согласованного направления.':decision==='LONG'?'Бычьи условия совпали по текущим правилам.':'Медвежьи условия совпали по текущим правилам.');text('#factorEma',a.trend>0?'BULLISH':'BEARISH');text('#factorRsi',a.rsi.toFixed(1));text('#factorAtr',price(a.atr));text('#coreScore',score);text('#coreDecision',decision);text('#coreHint','Score = совпадение EMA и momentum, не вероятность прибыли.');text('#coreSymbol',state.symbol.replace('USDT',' / USDT'));text('#coreTrend',a.trend>0?'EMA 20 ABOVE 50':'EMA 20 BELOW 50');text('#coreRsi',a.rsi.toFixed(1));text('#coreAtr',price(a.atr));text('#coreMomentum',a.momentum>0?'POSITIVE':a.momentum<0?'NEGATIVE':'NEUTRAL');text('#coreSource',state.source);text('#coreEntry',price(a.entry));text('#coreStop',price(a.stop));text('#coreTake',price(a.take));text('#intelRegime',a.trend>0?'UPTREND':'DOWNTREND');text('#intelAtr',price(a.atr));text('#intelRsi',a.rsi.toFixed(1));text('#intelRsiLabel',a.rsi>70?'Высокий импульс':a.rsi<30?'Низкий импульс':'Средний диапазон');text('#intelProvider',state.source);text('#intelEma20',price(a.e20));text('#intelEma50',price(a.e50));paintLabStatus();prepareTrade()}
 const scanSteps=[{at:8,label:'CONNECTING MARKET DATA',copy:'Подключаем подтверждённые публичные данные.'},{at:29,label:'MAPPING EMA STRUCTURE',copy:'Проверяем положение EMA 20 и EMA 50.'},{at:52,label:'READING RSI MOMENTUM',copy:'Оцениваем силу и направление импульса.'},{at:74,label:'MEASURING VOLATILITY',copy:'Рассчитываем ATR и диапазон движения.'},{at:91,label:'CROSS-CHECKING SIGNAL',copy:'Сопоставляем правила и проверяем согласованность.'}];
