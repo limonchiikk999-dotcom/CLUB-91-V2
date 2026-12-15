@@ -326,3 +326,23 @@ button,select,input,textarea{-webkit-tap-highlight-color:transparent}
 @keyframes royalMenuIn{from{opacity:0;transform:translateY(-5px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 .royal-select:has(.royal-select-menu[hidden]){z-index:1}
 @media(max-width:600px){.royal-select-menu{max-height:min(300px,48vh)}.royal-select-trigger{min-height:40px}}
+
+/* Royal word-to-word particle transformation */
+.welcome-greeting{font-family:Georgia,'Times New Roman',serif;font-weight:600;letter-spacing:clamp(1px,.35vw,3px)}
+.welcome-letter{display:inline-block;will-change:transform,opacity,filter}
+.welcome-greeting.evaporating .welcome-letter{animation:royalLetterScatter .95s cubic-bezier(.55,.05,.85,.35) both;animation-delay:calc(var(--letter-index)*9ms)}
+.welcome-royal.motto-show .welcome-motto h1{font-family:Georgia,'Times New Roman',serif;font-weight:500;font-size:clamp(17px,2.7vw,25px);line-height:1.35;letter-spacing:clamp(.4px,.18vw,1.8px);text-transform:none;color:#f0d18a;text-shadow:0 0 7px #f4d18a88,0 0 18px #d6a64d66,0 0 34px #a8792e55}
+.welcome-royal.motto-show .welcome-motto h1 .welcome-letter{animation:royalLetterGather 1.05s cubic-bezier(.16,.78,.2,1) both;animation-delay:calc(var(--letter-index)*24ms)}
+.welcome-royal.motto-show .welcome-motto{transition-delay:.12s}
+@keyframes royalLetterScatter{
+ 0%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);filter:blur(0)}
+ 35%{opacity:.9;transform:translate3d(calc((var(--letter-index)%5 - 2)*9px),-12px,0) rotate(calc((var(--letter-index)%7 - 3)*12deg)) scale(1.12);filter:blur(1px)}
+ 100%{opacity:0;transform:translate3d(calc((var(--letter-index)%2)*54px - 27px),calc(-35px - (var(--letter-index)%4)*18px),0) rotate(calc((var(--letter-index)%9 - 4)*24deg)) scale(.15);filter:blur(9px)}
+}
+@keyframes royalLetterGather{
+ 0%{opacity:0;transform:translate3d(calc((var(--letter-index)%2)*55px - 27px),calc(35px + (var(--letter-index)%4)*17px),0) rotate(calc((var(--letter-index)%9 - 4)*25deg)) scale(.15);filter:blur(9px)}
+ 65%{opacity:1;filter:blur(1px)}
+ 100%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);filter:blur(0)}
+}
+@media(max-width:600px){.welcome-royal.motto-show .welcome-motto h1{font-size:clamp(16px,4.6vw,21px);letter-spacing:.35px}}
+@media(prefers-reduced-motion:reduce){.welcome-letter{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}}
