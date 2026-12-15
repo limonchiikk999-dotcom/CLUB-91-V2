@@ -261,3 +261,50 @@ html:has(.welcome-exact),body:has(.welcome-exact){min-height:100%;background:#05
 @media(max-width:600px){.welcome-royal .royal-rings{top:39%;width:92vw;height:92vw;min-width:0;min-height:0}.welcome-royal .welcome-center{top:76%;width:100%;padding:0 8px}.welcome-greeting{font-size:clamp(22px,6.2vw,34px);letter-spacing:1px}.welcome-motto h1{font-size:clamp(15px,4.4vw,22px)}.welcome-motto p{font-size:8px;letter-spacing:1.2px;margin:8px 0 12px}.welcome-motto .welcome-enter{min-height:44px;min-width:190px}.welcome-motto>small{font-size:7px}.welcome-foot{bottom:9px}}
 @media(max-height:650px){.welcome-royal .royal-rings{width:min(55vh,60vw);height:min(55vh,60vw);top:39%}.welcome-royal .welcome-center{top:77%}.welcome-foot{bottom:7px}}
 @media(prefers-reduced-motion:reduce){.welcome-royal.sequence-start .royal-rings .ring,.welcome-greeting,.welcome-motto{animation:none!important;transition:none!important}}
+
+
+/* CLUB 91 gold neon controls */
+:root{color-scheme:dark}
+select,
+.control-pair select,
+.terminal-toolbar select,
+.lab-control select{
+ -webkit-appearance:none;appearance:none;
+ color:#f0d18a!important;
+ background-color:#100d07!important;
+ border:1px solid #a77a2d!important;
+ border-radius:9px!important;
+ padding:10px 38px 10px 13px!important;
+ font:700 12px Manrope,sans-serif!important;
+ letter-spacing:.35px;
+ box-shadow:inset 0 0 12px #b27b241c,0 0 10px #d5a64d20!important;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23e4b75d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;
+ background-repeat:no-repeat!important;
+ background-position:right 12px center!important;
+}
+select:hover{border-color:#e3b653!important;box-shadow:inset 0 0 14px #c38b2f28,0 0 16px #d5a64d35!important}
+select:focus,select:focus-visible{
+ outline:1px solid #e6bb60!important;outline-offset:2px;
+ border-color:#f0c66b!important;
+ box-shadow:0 0 0 3px #d6a64d22,0 0 20px #d6a64d40!important;
+}
+select option,select optgroup{
+ color:#f0d18a!important;background:#100d07!important;
+}
+button,select,input,textarea{-webkit-tap-highlight-color:transparent}
+#launchCoreScan,.scan-launch{
+ -webkit-tap-highlight-color:transparent!important;
+ touch-action:manipulation;
+ outline:none!important;
+ box-shadow:0 0 0 transparent;
+}
+#launchCoreScan:active,.scan-launch:active{
+ outline:none!important;
+ filter:brightness(1.12);
+ box-shadow:0 0 24px #d6a64d55,inset 0 0 18px #d6a64d22!important;
+}
+#launchCoreScan:focus:not(:focus-visible),.scan-launch:focus:not(:focus-visible){outline:none!important}
+#launchCoreScan:focus-visible,.scan-launch:focus-visible{
+ outline:2px solid #e6bb60!important;outline-offset:5px;
+ box-shadow:0 0 20px #d6a64d55!important;
+}
